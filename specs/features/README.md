@@ -15,3 +15,4 @@ Una spec por funcionalidad: `SPEC-NNNN-<slug>.md`, creada a partir de
 | [SPEC-0008](SPEC-0008-outlook-activation.md) | Invitaciones de la agenda por correo SMTP de Microsoft 365 | Implemented |
 | [SPEC-0009](SPEC-0009-single-server-production.md) | Producción en un único servidor Ubuntu con IP pública | In Progress |
 | [SPEC-0010](SPEC-0010-itmas-visual-identity.md) | Identidad visual de ITMas | Implemented |
+| [SPEC-0011](SPEC-0011-security-scanning.md) | Escaneos de seguridad programados de aplicaciones expuestas a Internet | Approved |
