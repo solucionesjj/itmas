@@ -5,6 +5,7 @@ using Itmas3.Application.Agenda.ExportCalendar;
 using Itmas3.Application.Agenda.Outlook;
 using Itmas3.Application.Agenda.Series;
 using Itmas3.Application.Agenda.Types;
+using Itmas3.Application.Alerts;
 using Itmas3.Application.Authorization;
 using Itmas3.Application.Authorization.Permissions.SynchronizeCatalog;
 using Itmas3.Application.Authorization.Permissions.UpdatePermission;
@@ -110,6 +111,17 @@ public static class DependencyInjection
         services.AddScoped<UpdateContactHandler>();
         services.AddScoped<DeleteContactHandler>();
         services.AddScoped<ImportContactsHandler>();
+
+        // Alert center (SPEC-0012). The publisher is registered by Infrastructure; each module registers its source with AddAlertSource.
+        services.AddSingleton<IAlertSourceRegistry, AlertSourceRegistry>();
+        services.AddSingleton<IPermissionDefinitionProvider, AlertSourcePermissionDefinitions>();
+        services.AddScoped<IAlertVisibility, AlertVisibility>();
+        services.AddScoped<ListAlertsHandler>();
+        services.AddScoped<CountUnreadAlertsHandler>();
+        services.AddScoped<ListAlertSourcesHandler>();
+        services.AddScoped<MarkAlertReadHandler>();
+        services.AddScoped<MarkAllAlertsReadHandler>();
+        services.AddScoped<PurgeResolvedAlertsHandler>();
 
         return services;
     }

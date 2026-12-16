@@ -902,3 +902,44 @@ Resumen de cómo se comprueba en el servidor cada criterio que no cubre una prue
 | 20, 22 a 26 | §12.7. |
 | 21 | `docker compose up --build` en un equipo de trabajo. |
 | 28, 29 | `harden-host.sh check` e `install-host-tasks.sh check`; modos de `/var/lib/caddy`, `/etc/itmas3/host.conf` y `/root/.docker/config.json` (600 o 700); huella de Caddy anotada. |
+
+## 13. Publicar alertas desde un módulo (SPEC-0012)
+
+El centro de alertas es de todos los módulos: cada uno registra su **fuente** y publica por un puerto, sin tocar las tablas.
+
+1. **Registra la fuente** en la composición del módulo (`Itmas3.Api/<Módulo>/…ModuleSetup.cs`):
+
+   ```csharp
+   services.AddAlertSource("security-scans", "Escaneos de seguridad", "Hallazgos de los escaneos programados");
+   ```
+
+   La clave (`^[a-z][a-z0-9-]{1,40}$`) se comprueba al arrancar (una clave inválida o repetida impide iniciar). El registro declara solo
+   el permiso `alerts.<clave>.read` (*Ver las alertas de…*), que entra en el catálogo y se asigna por políticas como cualquier otro. Hoy
+   no hay ninguna fuente real: SPEC-0011 registrará `security-scans`.
+
+2. **Publica** con `IAlertPublisher` desde el caso de uso del módulo:
+
+   ```csharp
+   var published = await publisher.PublishAsync(
+       new AlertDraft("security-scans", dedupKey, AlertContent.Create(type, AlertSeverity.High, title, message, "/scans/42")),
+       renotifyAfter: TimeSpan.FromDays(7), ct);
+   ```
+
+   - La misma **fuente y clave** sin resolver es la misma alerta: no se duplica. El resultado es `Created`, `Renotified` o `Unchanged`.
+   - `renotifyAfter` (opcional, **mínimo 1 hora**): si ya pasó ese tiempo desde el último aviso, la alerta se actualiza, sube el contador
+     («Avisada N veces») y vuelve a estar sin leer para todos. Con `null` nunca vuelve a avisar.
+   - El título, el mensaje y el enlace se validan (texto plano; el enlace es una ruta relativa que empieza por `/`).
+   - La publicación **entra en la transacción abierta** de la unidad de trabajo del módulo: llámala dentro de ella, para que la alerta
+     exista solo si se guarda el cambio que la causó. Fuera de una unidad de trabajo, cada llamada se confirma sola.
+
+3. **Resuelve** cuando el problema desaparece: `await publisher.ResolveAsync("security-scans", dedupKey, ct)` (devuelve `false` si no
+   había una alerta sin resolver). Una alerta resuelta no se reabre; si el problema vuelve, se publica otra.
+
+**Retención.** `AlertsRetentionService` borra cada día las alertas resueltas hace más de `ALERTS_RETENTION_DAYS` días (180 por defecto,
+`Alerts__RetentionDays` en Compose), con sus lecturas. Las alertas sin resolver no se borran.
+
+**Frontend.** El estado de la campana vive en `frontend/src/app/core/alerts/` y la página en `features/alerts/`. El sondeo de 60 s usa el
+token `SILENT_ERRORS` (`core/interceptors/http-error-interceptor.ts`) para no mostrar un aviso por cada fallo de red. Al añadir una
+fuente no hay que cambiar el frontend: la lista de fuentes sale de `GET /api/v1/alerts/sources`, filtrada por permiso.
+
+Pruebas: `AlertPublisherTests` y `AlertsEndpointsTests` (con una fuente de prueba) en `backend/tests/Itmas3.IntegrationTests`.

@@ -1,3 +1,4 @@
+using Itmas3.Application.Alerts;
 using Itmas3.Application.Inventory;
 using Itmas3.Domain.Authorization;
 using Itmas3.Domain.Inventory;
@@ -54,6 +55,11 @@ public sealed class ApiFactory(PostgreSqlFixture database) : WebApplicationFacto
 
         builder.ConfigureTestServices(services =>
         {
+            // Alert sources of the tests, registered in every instance so all declare the same permissions and the catalog
+            // synchronization does not deprecate them (SPEC-0012).
+            services.AddAlertSource("test", "Fuente de prueba", "Alertas de la fuente de prueba.");
+            services.AddAlertSource("other", "Otra fuente de prueba", "Alertas de otra fuente de prueba.");
+
             services.AddControllers().AddApplicationPart(typeof(TestEndpointsController).Assembly);
 
             services.AddAuthentication()

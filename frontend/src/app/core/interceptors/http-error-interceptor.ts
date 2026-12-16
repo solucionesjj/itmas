@@ -1,8 +1,11 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { ApiError } from '../models/api-error';
 import { NotificationService } from '../services/notification-service';
+
+/** Set to `true` in a request's context for background polling: its failures are never shown as pop-up errors (SPEC-0012 RNF-3). */
+export const SILENT_ERRORS = new HttpContextToken<boolean>(() => false);
 
 /**
  * Centralised handling of HTTP errors: converts them into {@link ApiError} and notifies the user of
@@ -19,7 +22,7 @@ export const httpErrorInterceptor: HttpInterceptorFn = (request, next) => {
       }
 
       const apiError = ApiError.from(error);
-      const message = userMessageFor(apiError);
+      const message = request.context.get(SILENT_ERRORS) ? null : userMessageFor(apiError);
       if (message) {
         notifications.error(message);
       }

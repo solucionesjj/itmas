@@ -79,6 +79,8 @@ services:
       Inventory__HistoryRetentionDays: ${INVENTORY_HISTORY_RETENTION_DAYS:-90}
       SqlAudit__ChangeLogRetentionDays: ${SQL_AUDIT_CHANGE_LOG_RETENTION_DAYS:-365}
       SqlAudit__SnapshotsPermitLimitPerHour: ${SQL_AUDIT_SNAPSHOTS_PER_HOUR:-120}
+      # Alert center (SPEC-0012)
+      Alerts__RetentionDays: ${ALERTS_RETENTION_DAYS:-180}
       # Infrastructure agenda (SPEC-0006). Outlook is optional and off by default. Transport smtp (SPEC-0008, ADR-0023, default) or
       # graph (ADR-0016). Only the SMTP password and the Graph client secret are secrets.
       Agenda__TimeZone: ${AGENDA_TIME_ZONE:-America/Bogota}

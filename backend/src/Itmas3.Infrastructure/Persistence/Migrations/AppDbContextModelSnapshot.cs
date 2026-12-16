@@ -369,6 +369,116 @@ namespace Itmas3.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Itmas3.Domain.Alerts.Alert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DedupKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("dedup_key");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("link");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("message");
+
+                    b.Property<DateTimeOffset>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notified_at");
+
+                    b.Property<int>("NotifyCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("notify_count");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("severity");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(41)
+                        .HasColumnType("character varying(41)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_alerts");
+
+                    b.HasIndex("ResolvedAt")
+                        .HasDatabaseName("ix_alerts_resolved")
+                        .HasFilter("resolved_at IS NOT NULL");
+
+                    b.HasIndex("Source", "DedupKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_alerts_open_dedup")
+                        .HasFilter("resolved_at IS NULL");
+
+                    b.HasIndex("Source", "NotifiedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_alerts_source_notified");
+
+                    b.ToTable("alerts", "app", t =>
+                        {
+                            t.HasCheckConstraint("ck_alerts_notify_count", "notify_count >= 1");
+
+                            t.HasCheckConstraint("ck_alerts_severity", "severity IN ('critical','high','medium','low','info')");
+                        });
+                });
+
+            modelBuilder.Entity("Itmas3.Domain.Alerts.AlertRead", b =>
+                {
+                    b.Property<Guid>("AlertId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("alert_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.HasKey("AlertId", "UserId")
+                        .HasName("pk_alert_reads");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_alert_reads_user_id");
+
+                    b.ToTable("alert_reads", "app");
+                });
+
             modelBuilder.Entity("Itmas3.Domain.Authorization.PermissionDefinition", b =>
                 {
                     b.Property<string>("Id")
@@ -1603,6 +1713,23 @@ namespace Itmas3.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_agenda_series_agenda_event_types_type_id");
+                });
+
+            modelBuilder.Entity("Itmas3.Domain.Alerts.AlertRead", b =>
+                {
+                    b.HasOne("Itmas3.Domain.Alerts.Alert", null)
+                        .WithMany()
+                        .HasForeignKey("AlertId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alert_reads_alerts_alert_id");
+
+                    b.HasOne("Itmas3.Domain.Authorization.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alert_reads_users_user_id");
                 });
 
             modelBuilder.Entity("Itmas3.Domain.Authorization.Policy", b =>

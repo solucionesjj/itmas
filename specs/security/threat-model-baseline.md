@@ -4,7 +4,8 @@
 agente de inventario ↔ nginx ↔ API, y agente ↔ ipinfo.io (SPEC-0002); registro y consulta del inventario (SPEC-0003); manual de uso público (SPEC-0004); agente ↔ motores SQL configurados y
 auditoría de accesos SQL (SPEC-0005); agenda anual de infraestructura, API ↔ SMTP de Microsoft 365 (`smtp.office365.com:587`,
 SPEC-0008, ADR-0023) o, como camino de vuelta, API ↔ Microsoft Graph (`graph.microsoft.com` y `login.microsoftonline.com`, ADR-0016), y
-exportación `.ics` (SPEC-0006); contactos de emergencia de los clientes e importación de Excel (SPEC-0013).
+exportación `.ics` (SPEC-0006); contactos de emergencia de los clientes e importación de Excel (SPEC-0013); centro de alertas
+unificado (SPEC-0012).
 
 ## Activos
 
@@ -86,6 +87,10 @@ exportación `.ics` (SPEC-0006); contactos de emergencia de los clientes e impor
 | **T** | Datos de un contacto que inyectan marcado, otro esquema en el enlace de llamada o destinatarios en Outlook | Texto sin `innerHTML`, con una prueba; `tel:` solo con `+` y dígitos; nombre entrecomillado y escapado, sin caracteres de control. |
 | **T** | Unir por error dos clientes distintos | Confirmación con los dos nombres y el número de contactos, `If-Match` y un evento por contacto con el cliente anterior, que permite reconstruirlo a mano. |
 | **T** | Cadena de suministro de `DocumentFormat.OpenXml` (dependencia nueva de la API) | Versión exacta, de Microsoft, bajo NuGet Audit, y usada en una sola clase de `Infrastructure`. |
+| **I** | Alguien sin el permiso de un módulo ve sus alertas, que pueden revelar debilidades | Permiso `alerts.<fuente>.read` evaluado en cada consulta; 404 para las no visibles; el recuento también filtra (SPEC-0012). |
+| **T** | Texto de la alerta con marcado o enlaces maliciosos (datos de un servidor escaneado) | Texto plano interpolado por Angular, con una prueba; enlace solo relativo y validado (SPEC-0012, RN-1). |
+| **E** | Escalada con «marcar todas» o con identificadores ajenos | Solo modifica las lecturas propias de alertas visibles (SPEC-0012, RN-4). |
+| **D** | Sondeo de muchas pestañas, o un módulo que avisa sin parar | Sondeo de 60 s solo con la pestaña visible y consulta indexada; el aviso repetido exige al menos 1 hora y es atómico; no hay endpoint de publicación (SPEC-0012, RN-5). |
 
 ## Riesgos residuales aceptados (fundación)
 

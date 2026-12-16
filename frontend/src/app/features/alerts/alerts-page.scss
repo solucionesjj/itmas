@@ -1,0 +1,122 @@
+// Layout of the alerts page. Colours and typography come from Material 3 tokens and the shared status labels.
+:host {
+  display: block;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.page-title {
+  font: var(--mat-sys-headline-small);
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.supporting-text {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.list-card {
+  margin-top: 16px;
+  padding: 8px 16px 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-bottom: 8px;
+}
+
+.filters > mat-form-field {
+  min-width: min(220px, 100%);
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+
+.state {
+  margin-bottom: 22px;
+}
+
+.alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+
+.alert-icon {
+  flex: none;
+}
+
+.alert-body {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.alert-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.alert-title {
+  margin: 4px 0 0;
+  font: var(--mat-sys-title-small);
+  overflow-wrap: anywhere;
+}
+
+.unread .alert-title {
+  font: var(--mat-sys-title-medium);
+}
+
+// The message is plain text: its line breaks are kept by CSS, never by markup.
+.alert-message {
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-medium);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.alert-meta {
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.empty {
+  padding: 24px 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 16px 0;
+}

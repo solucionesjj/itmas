@@ -1,4 +1,5 @@
 using Itmas3.Domain.Agenda;
+using Itmas3.Domain.Alerts;
 using Itmas3.Domain.Authorization;
 using Itmas3.Domain.Contacts;
 using Itmas3.Domain.Inventory;
@@ -66,6 +67,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Customer> Customers => Set<Customer>();
 
     public DbSet<Contact> Contacts => Set<Contact>();
+
+    // Alert center (SPEC-0012)
+    public DbSet<Alert> Alerts => Set<Alert>();
+
+    public DbSet<AlertRead> AlertReads => Set<AlertRead>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

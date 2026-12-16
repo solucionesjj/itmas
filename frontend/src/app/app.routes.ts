@@ -52,6 +52,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/contacts/contacts.routes'),
       },
       {
+        path: 'alerts',
+        loadChildren: () => import('./features/alerts/alerts.routes'),
+      },
+      {
         path: 'admin',
         loadChildren: () => import('./features/authorization/authorization.routes'),
       },

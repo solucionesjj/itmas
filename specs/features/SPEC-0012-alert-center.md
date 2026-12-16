@@ -2,7 +2,7 @@
 id: SPEC-0012
 title: Centro de alertas unificado
 type: feature
-status: Approved
+status: Implemented
 owner: jmartinez
 created: 2026-12-16
 approved-by: jmartinez (2026-12-16)
@@ -214,27 +214,27 @@ y de la campana, y sigue en `Todas` y `Resueltas` con la etiqueta "Resuelta" (pr
 
 ## 9. Criterios de aceptación
 
-- [ ] **CA-1** (RF-1, RN-1) Publicar con un título de 201 caracteres, una severidad inexistente o el enlace
+- [x] **CA-1** (RF-1, RN-1) Publicar con un título de 201 caracteres, una severidad inexistente o el enlace
   `https://otro.example.com` falla la validación; con datos válidos se crea la alerta.
-- [ ] **CA-2** (RF-2, RN-2) Publicar dos veces la misma fuente y clave sin resolver devuelve la misma alerta; también con
+- [x] **CA-2** (RF-2, RN-2) Publicar dos veces la misma fuente y clave sin resolver devuelve la misma alerta; también con
   dos publicaciones concurrentes (índice único).
-- [ ] **CA-3** (RF-3, RN-3) Tras resolver, una nueva publicación con la misma clave crea una alerta nueva.
-- [ ] **CA-4** (RF-4) Si la transacción del módulo se revierte, la alerta no existe.
-- [ ] **CA-5** (RF-8) Una persona sin `alerts.test.read` no ve las alertas de la fuente `test`; al recibir el permiso por una
+- [x] **CA-3** (RF-3, RN-3) Tras resolver, una nueva publicación con la misma clave crea una alerta nueva.
+- [x] **CA-4** (RF-4) Si la transacción del módulo se revierte, la alerta no existe.
+- [x] **CA-5** (RF-8) Una persona sin `alerts.test.read` no ve las alertas de la fuente `test`; al recibir el permiso por una
   política, ve también las anteriores; al perderlo, deja de verlas (prueba con una fuente de prueba registrada solo en los
   tests).
-- [ ] **CA-6** (RF-10, RN-4) Marcar como leída una alerta no la marca para otra persona; marcar una alerta de una fuente sin
+- [x] **CA-6** (RF-10, RN-4) Marcar como leída una alerta no la marca para otra persona; marcar una alerta de una fuente sin
   permiso responde 404; "marcar todas" solo afecta a las visibles con los filtros enviados.
-- [ ] **CA-7** (RF-12, §8.2) El recuento cuenta solo las sin leer y sin resolver de las fuentes permitidas.
-- [ ] **CA-8** (RF-12, RF-13, RNF-2) La campana no aparece sin permisos de alertas; con alertas muestra el número y su
+- [x] **CA-7** (RF-12, §8.2) El recuento cuenta solo las sin leer y sin resolver de las fuentes permitidas.
+- [x] **CA-8** (RF-12, RF-13, RNF-2) La campana no aparece sin permisos de alertas; con alertas muestra el número y su
   etiqueta accesible; el menú lista las 10 más recientes sin leer.
-- [ ] **CA-9** (RF-14) La página filtra por fuente, severidad y estado, y pagina.
-- [ ] **CA-10** (RF-15, RNF-3) El sondeo se detiene con la pestaña oculta, se reanuda al volver y un error no muestra avisos.
-- [ ] **CA-11** (RF-16) La purga borra las alertas resueltas hace más de 180 días y sus lecturas, y conserva las recientes y
+- [x] **CA-9** (RF-14) La página filtra por fuente, severidad y estado, y pagina.
+- [x] **CA-10** (RF-15, RNF-3) El sondeo se detiene con la pestaña oculta, se reanuda al volver y un error no muestra avisos.
+- [x] **CA-11** (RF-16) La purga borra las alertas resueltas hace más de 180 días y sus lecturas, y conserva las recientes y
   todas las sin resolver, por antiguas que sean.
-- [ ] **CA-12** (§12.1) Los endpoints responden 401 sin sesión.
-- [ ] **CA-13** (§17) El manual describe el proceso de consulta de alertas.
-- [ ] **CA-14** (RF-2a, RN-5) Con una alerta leída por dos personas y un intervalo de 7 días: publicar de nuevo al día 3 no la
+- [x] **CA-12** (§12.1) Los endpoints responden 401 sin sesión.
+- [x] **CA-13** (§17) El manual describe el proceso de consulta de alertas.
+- [x] **CA-14** (RF-2a, RN-5) Con una alerta leída por dos personas y un intervalo de 7 días: publicar de nuevo al día 3 no la
   cambia; publicar al día 8 actualiza su contenido, suma un aviso, la deja sin leer para las dos y la pone primera en la lista
   y en el menú de la campana. Dos publicaciones simultáneas al día 8 suman un solo aviso. Un intervalo menor de 1 hora falla
   la validación.
@@ -250,9 +250,15 @@ y de la campana, y sigue en `Todas` y `Resueltas` con la etiqueta "Resuelta" (pr
 
 ### 10.2 Publicación en el mismo proceso
 
-El puerto `IAlertPublisher` (Application) lo implementa `Infrastructure` con EF Core sobre el mismo `DbContext` del caso de
-uso, así que comparte su transacción (RF-4). Sin eventos de dominio ni colas: ITMas es una sola API. Si en el futuro hay
+El puerto `IAlertPublisher` (Application) lo implementa `Infrastructure` con SQL explícito sobre la conexión del mismo `DbContext` del
+caso de uso, así que comparte su transacción (RF-4). Sin eventos de dominio ni colas: ITMas es una sola API. Si en el futuro hay
 publicadores fuera de la API, se añade un endpoint, sin cambiar el modelo.
+
+**SQL explícito (constitución §5.2).** El deduplicado y el aviso repetido son una sola sentencia `INSERT … ON CONFLICT` sobre el índice
+único parcial (con una CTE que modifica datos y borra las lecturas), de modo que son atómicos sin transacción ambiental (RN-2, RN-5,
+CA-2, CA-14) y, cuando la hay, se unen a la del módulo (RF-4); EF Core no expresa esto en una sola sentencia. «Marcar todas» es una
+única inserción por conjuntos. Todos los valores viajan como parámetros y los únicos fragmentos interpolados son constantes. Hay
+precedentes en SPEC-0005 (COPY) y SPEC-0006.
 
 ### 10.3 Sondeo en lugar de tiempo real
 
@@ -359,17 +365,68 @@ Datos personales: solo el identificador de la persona en `alert_reads`; se borra
 
 | Proceso (`id`) | Acción | Permiso | Pantallas (`routes`) |
 |---|---|---|---|
-| `alertas-consultar` | nuevo | `alerts.<fuente>.read` | campana, `/alerts` |
+| `consultar-alertas` | nuevo | `alerts.<fuente>.read` | campana, `/alerts` |
 
 Explica qué es una alerta, cómo se reciben según los permisos (políticas), leer y no leer, alertas resueltas y retención.
 SPEC-0011 añadirá al manual qué alertas produce el módulo de escaneos.
 
 ## 18. Trazabilidad (al implementar)
 
-- Commits/PRs: …
-- Archivos principales: …
-- Pruebas: …
-- Manual de uso actualizado: …
+- **Commits/PRs:** rama `spec-0012-alert-center`, commits `SPEC-0012: …` (2026-12-16); los hallazgos de las revisiones, en
+  `SPEC-0012: address the role reviews` (`1de4f94`).
+- **Archivos principales:** `Alerts/**` en `Domain`, `Application`, `Infrastructure` y `Api`; migraciones `AddAlertCenter` y
+  `AddAlertSeverityCheck`; `frontend/src/app/core/alerts/**`, `frontend/src/app/features/alerts/**`,
+  `frontend/src/app/layout/alert-bell/**`.
+- **Revisiones (2026-12-16):** `architecture`, `security`, `database` con `backend`, `frontend` y `testing`. `security` aceptó la
+  lectura del §10.4 de los apartados 3.3 y 3.4 de la constitución, por lo que no hay enmienda PATCH. Los hallazgos se resolvieron en
+  `1de4f94`.
+- **Manual de uso actualizado:** proceso `consultar-alertas` (§17).
+
+Rutas abreviadas: `UT` = `backend/tests/Itmas3.UnitTests`, `IT` = `backend/tests/Itmas3.IntegrationTests/Api/Alerts`,
+`FE` = `frontend/src/app`.
+
+| Criterio | Pruebas principales |
+|---|---|
+| CA-1 | `UT/Domain/Alerts/AlertContentTests.cs` (`CA01_a_valid_alert_is_created`, `CA01_a_link_outside_itmas_is_rejected`, `CA01_a_title_of_201_characters_is_rejected`, `CA01_an_undefined_severity_is_rejected`, `A_properly_encoded_link_is_accepted`); `UT/Domain/Alerts/AlertRulesTests.cs` (`A_dedup_key_of_301_characters_is_rejected`) |
+| CA-2 | `IT/AlertPublisherTests.cs` (`CA02_publishing_twice_returns_the_same_alert`, `CA02_concurrent_publications_create_one_alert`) |
+| CA-3 | `IT/AlertPublisherTests.cs` (`CA03_after_resolving_the_same_key_creates_a_new_alert`); `FE/features/alerts/alerts-page.spec.ts` |
+| CA-4 | `IT/AlertPublisherTests.cs` (`CA04_a_rolled_back_transaction_leaves_no_alert`) |
+| CA-5 | `IT/AlertsEndpointsTests.cs` (`CA05_visibility_follows_the_permission_at_query_time`); `UT/Application/Alerts/AlertSourceTests.cs` |
+| CA-6 | `IT/AlertsEndpointsTests.cs` (`CA06_reading_is_personal_and_invisible_alerts_are_404`, `CA06_marking_as_unread_is_idempotent`); `FE/features/alerts/alerts-page.spec.ts` (`CA-6: mark all read sends the current filters`) |
+| CA-7 | `IT/AlertsEndpointsTests.cs` (`CA07_the_count_has_only_unread_and_unresolved_alerts_of_allowed_sources`) |
+| CA-8 | `FE/layout/alert-bell/alert-bell.spec.ts` (`CA-8: …`); `FE/core/alerts/alert-format.spec.ts` |
+| CA-9 | `IT/AlertsEndpointsTests.cs` (`CA09_filters_and_pages`, `Invalid_query_is_400`); `FE/features/alerts/alerts-page.spec.ts` (`CA-9: …`) |
+| CA-10 | `FE/core/alerts/alert-inbox.spec.ts` (`CA-10: …`, incluida la reintentada de las fuentes tras un fallo); `FE/core/interceptors/silent-errors.spec.ts` |
+| CA-11 | `IT/AlertsPurgeTests.cs` (`CA11_purge_deletes_only_alerts_resolved_over_180_days_ago`) |
+| CA-12 | `IT/AlertsAuthorizationTests.cs` (`CA12_every_endpoint_answers_401_without_session`) |
+| CA-13 | `FE/features/manual/manual-consistency.spec.ts` (estructura); el contenido se revisó a mano |
+| CA-14 | `UT/Domain/Alerts/AlertRulesTests.cs` (`CA14_an_interval_under_one_hour_is_rejected`); `IT/AlertPublisherTests.cs` (`CA14_renotify_respects_the_interval`, `CA14_without_an_interval_a_later_publication_never_renotifies`, `CA14_concurrent_renotifications_count_once`); `IT/AlertsEndpointsTests.cs` (`CA14_a_renotified_alert_comes_first_and_unread_again`); `FE/features/alerts/alerts-page.spec.ts` (`CA-14: …`) |
+| RNF-1 | `IT/AlertsPerformanceTests.cs` (`RNF1_the_unread_count_answers_within_the_budget_with_100000_alerts`, con la mediana) |
+| RNF-2 | `FE/layout/alert-bell/alert-bell.spec.ts` (etiqueta accesible, región `aria-live`); `FE/shared/models/alert-severity.spec.ts` (`labels, tones and icons of the five severities`); contraste y lector de pantalla, sin automatizar (ver abajo) |
+| RNF-3 | las de CA-10 |
+
+Otras pruebas añadidas al resolver las revisiones: `A_properly_encoded_link_is_accepted` (UT), `Resolving_an_unregistered_source_is_a_programming_error`
+(IT, `AlertPublisherTests`), `linkTree falls back to /alerts when the link has a malformed escape` y `relativeTime treats a future instant
+(clock skew) as just now` (`alert-format.spec.ts`), `retries the sources after a failure…` (`alert-inbox.spec.ts`) y `reloads the list and the
+count when an action fails, e.g. the alert is gone (404)` (`alerts-page.spec.ts`).
+
+**Comprobación en la aplicación (2026-12-16),** con `docker compose up --build`:
+
+- Las migraciones `AddAlertCenter` y `AddAlertSeverityCheck` se aplicaron y la API arrancó sin ninguna fuente de alertas.
+- Los endpoints responden `401` sin sesión.
+- Con una sesión iniciada, la campana no aparece; `/alerts` muestra "No tienes permiso para ver alertas de ningún módulo."; `sources`
+  devuelve `[]` y `unread-count`, `0`; sin errores en la consola. El proceso `consultar-alertas` del manual se muestra bien.
+
+**Lo que no se pudo ver en pantalla** y solo cubren las pruebas: la campana, su menú y la lista con datos, porque aún no existe una fuente
+real (llega con SPEC-0011); y el contraste del RNF-2 en ambos temas, el anuncio real del lector de pantalla y los 360 px con datos. Se
+comprobarán en pantalla cuando SPEC-0011 registre `security-scans`.
+
+**Aplazado a SPEC-0011,** antes de registrar la primera fuente real:
+
+- Rechazar caracteres de formato Unicode y bidireccionales en el título y el mensaje (seguridad, M-2).
+- La carrera del `SELECT` de la ruta `Unchanged` cuando no hay transacción del entorno.
+- El temporizador de reintento de la bandeja, que puede quedar huérfano.
+- Detalles de accesibilidad del menú de la campana: el foco al cargar de forma asíncrona y el mensaje de vacío dentro de `role=menu`.
 
 ## 19. Preguntas abiertas
 

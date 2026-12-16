@@ -1,0 +1,47 @@
+@if (inbox.enabled()) {
+  <button
+    mat-icon-button
+    [matMenuTriggerFor]="alertMenu"
+    (menuOpened)="opened()"
+    [attr.aria-label]="label()"
+    matTooltip="Alertas"
+  >
+    <mat-icon
+      [matBadge]="badge()"
+      [matBadgeHidden]="!badge()"
+      matBadgeSize="small"
+      aria-hidden="true"
+      >notifications</mat-icon
+    >
+  </button>
+  <span class="cdk-visually-hidden" aria-live="polite">{{ label() }}</span>
+  <mat-menu #alertMenu="matMenu" xPosition="before" class="alert-menu">
+    @for (alert of alerts(); track alert.id) {
+      <a mat-menu-item [routerLink]="target(alert)" (click)="open(alert)">
+        <mat-icon>{{ severityIcon(alert.severity) }}</mat-icon>
+        <span class="alert-text">
+          <span class="alert-title">{{ alert.title }}</span>
+          <span class="alert-meta">
+            <span [class]="statusClasses(alert)">{{ severityLabel(alert.severity) }}</span>
+            {{ alert.sourceName }} · {{ relativeTime(alert.notifiedAt, now()) }}
+          </span>
+        </span>
+      </a>
+    } @empty {
+      @if (loaded()) {
+        <p class="empty">No tienes alertas sin leer.</p>
+      }
+    }
+    <mat-divider />
+    @if (alerts().length > 0) {
+      <button mat-menu-item (click)="markAll()">
+        <mat-icon>done_all</mat-icon>
+        <span>Marcar todas como leídas</span>
+      </button>
+    }
+    <a mat-menu-item routerLink="/alerts">
+      <mat-icon>notifications</mat-icon>
+      <span>Ver todas</span>
+    </a>
+  </mat-menu>
+}

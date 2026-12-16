@@ -18,6 +18,7 @@ import { map } from 'rxjs';
 import { AuthService } from '../../auth/services/auth-service';
 import { APP_CONFIG } from '../../core/config/app-config';
 import { Logo } from '../../shared/components/logo/logo';
+import { AlertBell } from '../alert-bell/alert-bell';
 import { NAVIGATION } from '../navigation/navigation-items';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { UserMenu } from '../user-menu/user-menu';
@@ -44,6 +45,7 @@ import { UserMenu } from '../user-menu/user-menu';
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    AlertBell,
     ThemeToggle,
     UserMenu,
     Logo,

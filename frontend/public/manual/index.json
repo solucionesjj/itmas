@@ -6,6 +6,7 @@
     { "id": "auditoria-sql", "title": "Auditoría SQL" },
     { "id": "agenda", "title": "Agenda de infraestructura" },
     { "id": "contactos", "title": "Contactos de emergencia" },
+    { "id": "alertas", "title": "Alertas" },
     { "id": "auditoria", "title": "Auditoría" }
   ],
   "processes": [
@@ -308,6 +309,16 @@
       "specs": ["SPEC-0013"],
       "updated": "2026-12-15",
       "routes": ["/contacts/import"]
+    },
+    {
+      "id": "consultar-alertas",
+      "title": "Consultar las alertas",
+      "summary": "Ver en la campana y en la página Alertas los avisos de los módulos para los que tienes permiso, marcarlos como leídos o no leídos y entender las avisadas varias veces y las resueltas.",
+      "category": "alertas",
+      "permissions": ["alerts.<módulo>.read"],
+      "specs": ["SPEC-0012"],
+      "updated": "2026-12-16",
+      "routes": ["/alerts"]
     },
     {
       "id": "consultar-auditoria",

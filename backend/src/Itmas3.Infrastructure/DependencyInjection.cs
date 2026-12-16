@@ -10,6 +10,9 @@ using Itmas3.Application.Inventory.Queries;
 using Itmas3.Application.SqlAudit.Abstractions;
 using Itmas3.Application.SqlAudit.Queries;
 using Itmas3.Infrastructure.Agenda;
+using Itmas3.Infrastructure.Alerts;
+using Itmas3.Application.Alerts;
+using Itmas3.Application.Alerts.Queries;
 using Itmas3.Infrastructure.Authorization;
 using Itmas3.Infrastructure.Contacts;
 using Itmas3.Infrastructure.HealthChecks;
@@ -87,6 +90,11 @@ public static class DependencyInjection
         services.AddScoped<IContactsUnitOfWork, ContactsUnitOfWork>();
         services.AddScoped<IContactQueries, ContactQueries>();
         services.AddSingleton<IContactWorkbook, OpenXmlContactWorkbook>();
+
+        // Alert center (SPEC-0012)
+        services.AddScoped<IAlertPublisher, SqlAlertPublisher>();
+        services.AddScoped<IAlertQueries, AlertQueries>();
+        services.AddScoped<IAlertReadStore, AlertReadStore>();
 
         return services;
     }

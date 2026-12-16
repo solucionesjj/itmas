@@ -90,6 +90,18 @@ Guarda nombres, correos y teléfonos de **personas ajenas a la organización**.
 | Logs | La API no registra lo que se busca ni los datos. Los filtros no van en la dirección de la página, pero sí en la de la petición a la API, que nginx registra |
 | Riesgos aceptados (2026-12-15) | **Eliminar un contacto no borra sus datos de la auditoría**, que es de solo inserción y no tiene retención definida (§8): una solicitud de supresión exigiría una operación aparte (P-6). Una importación no se deshace de una vez: la vista previa muestra todos los datos antes de guardar (P-7). Unir clientes no se puede deshacer: los eventos guardan el cliente anterior de cada contacto |
 
+### Centro de alertas (SPEC-0012)
+
+Las alertas de un módulo pueden revelar debilidades (por ejemplo, las de escaneos), así que su visibilidad es por permiso.
+
+| Aspecto | Medida |
+|---|---|
+| Acceso | Los endpoints de `/api/v1/alerts` usan la política `AuthenticatedUser`: no hay un permiso `alerts.read`, sino uno por fuente, `alerts.<fuente>.read`, que declara cada módulo al registrar su fuente (`AddAlertSource`). En cada consulta se evalúan los permisos de las fuentes registradas y solo se devuelven, cuentan o modifican las alertas de las que la persona puede ver. Cumple §3.3 (el endpoint declara su autorización; el resultado depende solo de los permisos efectivos de quien consulta y de su propio estado de lectura, no escribe sobre recursos compartidos y, sin permisos, todo es vacío o 404, con pruebas) y §3.4 (permisos y políticas, sin roles): la política `AuthenticatedUser` solo exige sesión y el permiso se evalúa dentro del caso de uso, en el servidor y con los permisos efectivos del momento |
+| Alertas ajenas | Una alerta de una fuente sin permiso responde 404, igual que una inexistente; leer, no leer y «marcar todas» solo afectan a las lecturas propias de alertas visibles. El recuento también filtra |
+| Publicación | No hay endpoint de publicación: solo los módulos, desde el servidor, por `IAlertPublisher`. El texto es plano (la SPA no usa `innerHTML`) y el enlace solo puede ser una ruta relativa de ITMas. El aviso repetido tiene un mínimo de 1 hora y es atómico |
+| Datos personales | `alert_reads` guarda solo el identificador de quien leyó; se borra con la alerta al purgarla |
+| Logs y auditoría | Las lecturas no se auditan (estado personal sin efecto en otras personas). La publicación queda en el log estructurado con la fuente, el tipo y la clave, nunca con el mensaje |
+
 ## 2. Autorización
 
 Modelo basado en políticas, inspirado en AWS IAM: **Usuario → Políticas → Permisos → Recurso/Acción**, sin roles
@@ -100,7 +112,8 @@ base *default deny* en [ADR-0003](specs/architecture/adr-0003-authorization-defa
 - **Fallback policy**: todo endpoint que no declare autorización se deniega a todos, incluido el Root.
 - Cada endpoint declara explícitamente una de estas opciones:
   - `[AllowAnonymous]`: público (health, sesión, login/logout).
-  - `[Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)]`: **solo** para operaciones sobre la propia identidad.
+  - `[Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)]`: **solo** para operaciones sobre la propia identidad, como la bandeja
+    personal de alertas (SPEC-0012 §10.4), que filtra por el permiso de cada fuente.
   - `[RequirePermission("<recurso>.<acción>")]`: cualquier recurso de la aplicación.
 - Pruebas de convención: `EndpointAuthorizationConventionTests` (todo endpoint declara su autorización, sin `[Authorize]`
   sin política) y `PermissionCatalogConventionTests` (todo permiso usado está en el catálogo).

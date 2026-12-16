@@ -1,0 +1,142 @@
+<div class="page-header">
+  <h1 class="page-title">Alertas</h1>
+  @if (!noSources()) {
+    <button class="itmas-glass-button" mat-stroked-button type="button" (click)="markAll()">
+      <mat-icon>done_all</mat-icon>
+      Marcar todas como leídas
+    </button>
+  }
+</div>
+
+@if (noSources()) {
+  <p class="supporting-text">No tienes permiso para ver alertas de ningún módulo.</p>
+} @else {
+  <div class="list-card itmas-glass-card">
+    <div class="filters" role="search" aria-label="Filtros de alertas">
+      <mat-form-field appearance="outline">
+        <mat-label>Fuente</mat-label>
+        <mat-select [value]="source()" (valueChange)="onSource($event)">
+          <mat-option value="">Todas</mat-option>
+          @for (item of inbox.sources(); track item.key) {
+            <mat-option [value]="item.key">{{ item.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Severidad</mat-label>
+        <mat-select [value]="severity()" (valueChange)="onSeverity($event)">
+          <mat-option value="">Todas</mat-option>
+          @for (item of severities; track item) {
+            <mat-option [value]="item">{{ severityLabel(item) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-button-toggle-group
+        class="state"
+        aria-label="Estado"
+        [value]="state()"
+        (change)="onState($event.value)"
+      >
+        <mat-button-toggle value="unread">Sin leer</mat-button-toggle>
+        <mat-button-toggle value="all">Todas</mat-button-toggle>
+        <mat-button-toggle value="resolved">Resueltas</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando alertas" />
+    }
+
+    @if (failed()) {
+      <div class="error-state" role="alert">
+        <span class="supporting-text">No se pudieron cargar las alertas.</span>
+        <button class="itmas-glass-button" mat-stroked-button type="button" (click)="retry()">
+          <mat-icon>refresh</mat-icon>
+          Reintentar
+        </button>
+      </div>
+    } @else {
+      <ul class="alerts" aria-label="Alertas">
+        @for (alert of result()?.items ?? []; track alert.id) {
+          <li class="alert" [class.unread]="!alert.read">
+            <mat-icon class="alert-icon" aria-hidden="true">{{
+              severityIcon(alert.severity)
+            }}</mat-icon>
+            <div class="alert-body">
+              <div class="alert-head">
+                <span [class]="statusClasses(alert)">{{ severityLabel(alert.severity) }}</span>
+                <span class="alert-source">{{ alert.sourceName }}</span>
+                @if (!alert.read) {
+                  <span class="cdk-visually-hidden">Sin leer</span>
+                }
+              </div>
+              <h2 class="alert-title">{{ alert.title }}</h2>
+              <p class="alert-message">{{ alert.message }}</p>
+              <p class="alert-meta">
+                {{ relativeTime(alert.notifiedAt, now()) }}
+                @if (alert.notifyCount > 1) {
+                  · Avisada {{ alert.notifyCount }} veces · primer aviso el
+                  {{ alert.createdAt | date: 'medium' }}
+                }
+                @if (alert.resolvedAt) {
+                  · Resuelta el {{ alert.resolvedAt | date: 'medium' }}
+                }
+              </p>
+            </div>
+            <div class="alert-actions">
+              @if (alert.link) {
+                <a
+                  mat-stroked-button
+                  class="itmas-glass-button"
+                  [routerLink]="target(alert)"
+                  [attr.aria-label]="'Ver: ' + alert.title"
+                  (click)="view(alert)"
+                >
+                  Ver
+                </a>
+              }
+              @if (alert.read) {
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Marcar como no leída: ' + alert.title"
+                  (click)="markUnread(alert)"
+                >
+                  Marcar como no leída
+                </button>
+              } @else {
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Marcar como leída: ' + alert.title"
+                  (click)="markRead(alert)"
+                >
+                  Marcar como leída
+                </button>
+              }
+            </div>
+          </li>
+        } @empty {
+          @if (!loading()) {
+            <li class="empty">
+              {{
+                state() === 'unread'
+                  ? 'No tienes alertas sin leer.'
+                  : 'No hay alertas con estos filtros.'
+              }}
+            </li>
+          }
+        }
+      </ul>
+
+      <mat-paginator
+        [length]="result()?.total ?? 0"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[25, 50, 100]"
+        (page)="onPage($event)"
+        aria-label="Paginación de alertas"
+      />
+    }
+  </div>
+}

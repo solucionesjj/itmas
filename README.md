@@ -49,6 +49,10 @@ solo la arquitectura, la seguridad, la infraestructura y las reglas sobre las qu
 - **Contactos de emergencia** ([SPEC-0013](specs/features/SPEC-0013-customer-emergency-contacts.md)): personas de contacto de
   cada cliente, con búsqueda, filtros por cliente y área, botones para copiar y llamar, unión de clientes repetidos e
   importación desde Excel con vista previa, que solo agrega y nunca modifica lo que ya existe.
+- **Centro de alertas** ([SPEC-0012](specs/features/SPEC-0012-alert-center.md)): los módulos publican avisos con severidad y
+  enlace; cada persona los ve en la campana de la barra superior y en la página Alertas solo si tiene el permiso del módulo
+  (`alerts.<fuente>.read`), los marca como leídos o no leídos y recibe de nuevo los que un módulo vuelve a avisar. Las alertas
+  resueltas se borran a los 180 días (`ALERTS_RETENTION_DAYS`).
 
 Detalle completo en [ARCHITECTURE.md](ARCHITECTURE.md) y [SECURITY.md](SECURITY.md).
 
@@ -139,6 +143,7 @@ Toda la configuración sensible llega por variables de entorno (`.env` → Docke
 | `AUTHZ_ALLOW_GUEST_USERS` | Permite el acceso a invitados B2B del tenant (`false` por defecto). | No |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Endpoint OTLP opcional para trazas, métricas y logs. | No |
 | `INVENTORY_HISTORY_RETENTION_DAYS` | Días de histórico de inventarios por equipo (90 por defecto; el último se conserva siempre). | No |
+| `ALERTS_RETENTION_DAYS` | Días que se conservan las alertas resueltas antes de purgarlas (180 por defecto, entre 1 y 3650; la API no arranca fuera de ese rango). Las no resueltas no se purgan. | No |
 | `SQL_AUDIT_CHANGE_LOG_RETENTION_DAYS` | Días que se conservan el registro de cambios de la auditoría SQL, los recibos de instantáneas y los elementos eliminados de los motores (365 por defecto). Las validaciones quedan en la auditoría sin límite. | No |
 | `SQL_AUDIT_SNAPSHOTS_PER_HOUR` | Instantáneas de auditoría SQL aceptadas por equipo y hora (120 por defecto: hasta 50 conexiones y sus reintentos). | No |
 | `AGENT_DOWNLOADS_DIR` | Carpeta con los paquetes del agente que nginx sirve en `/downloads/agent/` (`./agent/dist`). | No |

@@ -60,7 +60,9 @@ frontend/src/app/
 ├── core/                    Servicios singleton y transversales (sin UI de features)
 │   ├── config/              APP_CONFIG (valores públicos), TitleStrategy
 │   ├── services/            ThemeService, NotificationService, BrowserNavigation, FileDownload
-│   ├── interceptors/        csrfInterceptor, httpErrorInterceptor
+│   ├── interceptors/        csrfInterceptor, httpErrorInterceptor (el token SILENT_ERRORS calla los errores del sondeo)
+│   ├── alerts/              Estado de las alertas (SPEC-0012): AlertInbox (recuento y lista de la campana, sondeo cada 60 s
+│   │                        solo con la pestaña visible), AlertsApi, modelos y formato (número de la campana, tiempo relativo)
 │   ├── error-handling/      GlobalErrorHandler
 │   └── models/              ProblemDetails, ApiError
 ├── auth/                    Sesión BFF (sin tokens en el navegador) y permisos para UX
@@ -73,6 +75,7 @@ frontend/src/app/
 │   ├── shell/               Fondo de producto + isla de navegación con el logotipo + barra superior + <router-outlet>
 │   ├── public-layout/       Marco de las páginas públicas (manual): fondo de marca, barra con tema e "Iniciar sesión"
 │   ├── navigation/          NAVIGATION_ITEMS (punto de extensión)
+│   ├── alert-bell/          Campana de alertas de la barra superior (SPEC-0012): número de sin leer y menú con las últimas
 │   ├── theme-toggle/        Selector Claro / Oscuro / Sistema
 │   └── user-menu/           Cuenta y cierre de sesión
 ├── shared/                  Componentes de presentación reutilizables (sin estado global)
@@ -90,6 +93,8 @@ frontend/src/app/
 │   ├── agenda/              Agenda de infraestructura (SPEC-0006): page/ (lista del año y vistas Año, Mes y Semana, con el estado
 │   │                        en la dirección), calendar/ (FullCalendar bajo el tema Material, carga diferida), events/ y series/
 │   │                        (formularios), detail/, types/, components/ (resumen, filtros, estados), data/ (API, modelos, tiempo)
+│   ├── alerts/              Centro de alertas (SPEC-0012): página Alertas (lista con filtros por fuente, severidad y estado,
+│   │                        paginación, marcar como leída o no leída y marcar todas); el estado compartido vive en core/alerts
 │   ├── contacts/            Contactos de emergencia (SPEC-0013): list/ (listado, detalle, formulario), customers/ (clientes y
 │   │                        unión de repetidos), import/ (vista previa e importación de Excel), components/ (botones de copiar y
 │   │                        llamar, selector de cliente), data/ (API, modelos, formato de Outlook y portapapeles)
@@ -98,7 +103,7 @@ frontend/src/app/
 └── app.config.ts            Providers: router, HttpClient + interceptores, inicializadores
 ```
 
-**Reglas de dependencia del frontend:** `features` → `shared`, `core`, `auth`; `layout` → `core`, `auth`;
+**Reglas de dependencia del frontend:** `features` → `shared`, `core`, `auth`; `layout` → `core`, `auth`, `shared`;
 `shared` no depende de `features` ni de `layout`; `core` no depende de nada de lo anterior.
 
 **Flujo HTTP** (orden de interceptores): `csrfInterceptor` añade `X-CSRF: 1` a las peticiones del mismo origen →
@@ -149,6 +154,7 @@ backend/
 │   ├── Itmas3.Domain/          Modelo de negocio puro. Sin dependencias. (Entity<TId>, DomainException)
 │   │   ├── Authorization/      User, Policy, PolicyStatement, PermissionDefinition (SPEC-0001)
 │   │   ├── Inventory/          Device (registro + enrolamiento, SPEC-0002/0003), InventoryReport
+│   │   ├── Alerts/             modelos de lectura Alert y AlertRead, AlertSeverity y las reglas de contenido, de clave y de intervalo de aviso repetido; la unicidad y la resolución las aplica el SQL de Infrastructure (SPEC-0012)
 │   │   ├── Contacts/           Customer, Contact, ContactDetails, PhoneNumber y las claves que comparan nombres (SPEC-0013)
 │   │   └── Agenda/             EventType, AgendaEvent, EventSeries, AgendaTag, TagName, recurrencia y su generador, advertencias (SPEC-0006)
 │   ├── Itmas3.Application/     Casos de uso y puertos. Depende solo de Domain.
@@ -162,6 +168,8 @@ backend/
 │   │                           ManageDevices/ (registro), Queries/ (listado, historial, informe), permisos
 │   │   ├── SqlAudit/           SubmitSnapshot (diferencias, riesgo, registro de cambios), Validation/, Maintenance/
 │   │   │                       (purga, recálculo del riesgo), Queries/, permisos, códigos del contrato
+│   │   ├── Alerts/             Puerto IAlertPublisher (publicar y resolver), registro de fuentes (AddAlertSource) y sus permisos
+│   │   │                       `alerts.<fuente>.read`, visibilidad, casos de uso de lectura y purga, consultas (SPEC-0012)
 │   │   ├── Contacts/           People/ y Customers/ (casos de uso y unión), Import/ (puerto IContactWorkbook, columnas y
 │   │   │                       clasificador de filas), Queries/, permisos `contacts.*`
 │   │   └── Agenda/             Casos de uso de eventos, series, etiquetas y tipos; Outlook/ (puerto IOutlookCalendarGateway,
@@ -172,6 +180,7 @@ backend/
 │   │   ├── Authorization/      Repositorios, unidad de trabajo auditada, instantáneas en caché, consultas
 │   │   ├── Inventory/          Repositorios, consultas del inventario, unidad de trabajo con auditoría
 │   │   ├── SqlAudit/           Repositorios y almacén de elementos por lotes (COPY binario, ExecuteUpdate), consultas
+│   │   ├── Alerts/             SqlAlertPublisher (INSERT … ON CONFLICT en la transacción del módulo), lecturas y consultas (SPEC-0012)
 │   │   ├── Contacts/           Repositorios, unidad de trabajo auditada (traduce las restricciones de la base a mensajes), consultas
 │   │   │                       y OpenXmlContactWorkbook (única clase que usa Open XML: lectura secuencial con límites y plantilla)
 │   │   └── Agenda/             Repositorios, unidad de trabajo auditada (repite la operación si dos peticiones crean a la vez la
@@ -182,7 +191,9 @@ backend/
 │       │                       Inventory/: devices, devices/{id}/reports, device-enrollments, inventory-reports;
 │       │                       SqlAudit/: sql-audit-snapshots, sql-instances, sql-accounts, sql-access-items;
 │       │                       Agenda/: agenda-events, agenda-series, agenda-event-types, agenda-tags, agenda-people;
-│       │                       Contacts/: contacts, customers, contact-areas, contact-imports)
+│       │                       Contacts/: contacts, customers, contact-areas, contact-imports;
+│       │                       Alerts/: alerts, con política AuthenticatedUser y filtro por permiso de fuente)
+│       ├── Alerts/             Opciones (ALERTS_RETENTION_DAYS) y AlertsRetentionService (purga diaria de las resueltas)
 │       ├── SqlAudit/           Opciones, límite de frecuencia por equipo, mantenimiento (purga y recálculo del riesgo)
 │       ├── Agenda/             Opciones (validadas al arrancar) y registro del módulo; el puerto de Outlook se elige según
 │       │                       AGENDA_OUTLOOK_ENABLED y AGENDA_OUTLOOK_TRANSPORT; fecha de caducidad de la excepción SMTP
@@ -257,6 +268,12 @@ El orden importa y está en `Composition/RequestPipeline.cs`:
   concurrencia. Un cliente con contactos no se elimina (`ON DELETE RESTRICT`). El archivo importado no se guarda. Detalle en
   [specs/database/README.md](specs/database/README.md).
 
+- **Centro de alertas (SPEC-0012)**: `alerts` y `alert_reads`. Una alerta es única por fuente y clave de deduplicación mientras no
+  esté resuelta (índice único parcial), y `notify_count` y `notified_at` registran los avisos repetidos. `alert_reads` guarda solo
+  quién la leyó (el lector y la alerta). Un módulo publica y resuelve por `IAlertPublisher`, que usa el mismo `AppDbContext` y por
+  tanto la transacción abierta del módulo: la alerta existe solo si el cambio que la causó se guarda. Las resueltas se borran a los
+  `ALERTS_RETENTION_DAYS` días (180 por defecto) con sus lecturas. Detalle en [specs/database/README.md](specs/database/README.md).
+
 ### Modelo de autorización
 
 ```text
@@ -269,6 +286,8 @@ Usuario ──(asignaciones)──▶ Políticas (activas) ──(statements All
 `IAuthorizationSnapshotProvider`. La instantánea se guarda en caché con clave `(versión, usuario)`. Las mutaciones pasan por
 `IAuthorizationUnitOfWork`, que en una sola transacción bloquea la versión, aplica el caso de uso, escribe la auditoría
 e incrementa la versión ([ADR-0008](specs/architecture/adr-0008-policy-based-authorization.md)).
+
+Hay una segunda vía, solo para la bandeja personal de alertas: la política `AuthenticatedUser` exige sesión y el permiso de cada fuente (`alerts.<fuente>.read`) se evalúa en el caso de uso (`AlertVisibility`); véase [SECURITY.md](SECURITY.md) y SPEC-0012 §10.4.
 
 ## 5. Autenticación y comunicación entre componentes
 
