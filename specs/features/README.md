@@ -17,4 +17,4 @@ Una spec por funcionalidad: `SPEC-NNNN-<slug>.md`, creada a partir de
 | [SPEC-0010](SPEC-0010-itmas-visual-identity.md) | Identidad visual de ITMas | Implemented |
 | [SPEC-0011](SPEC-0011-security-scanning.md) | Escaneos de seguridad programados de aplicaciones expuestas a Internet | Approved |
 | [SPEC-0012](SPEC-0012-alert-center.md) | Centro de alertas unificado | Approved |
-| [SPEC-0013](SPEC-0013-customer-emergency-contacts.md) | Contactos de emergencia de los clientes | In Progress |
+| [SPEC-0013](SPEC-0013-customer-emergency-contacts.md) | Contactos de emergencia de los clientes | Implemented |

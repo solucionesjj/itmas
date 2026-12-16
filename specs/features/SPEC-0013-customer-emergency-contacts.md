@@ -2,7 +2,7 @@
 id: SPEC-0013
 title: Contactos de emergencia de los clientes
 type: feature
-status: In Progress
+status: Implemented
 owner: jmartinez
 created: 2026-12-15
 approved-by: jmartinez (2026-12-15)
@@ -327,7 +327,7 @@ nombre que ya existe no se ofrece unir: no hay nada que mover.
 - [x] **CA-19** Crear, modificar y eliminar contactos y clientes, e importar, dejan eventos de auditoría con la persona y los valores de §12.3.
 - [x] **CA-20** Sin sesión, cada endpoint devuelve `401`; sin el permiso, `403`. Con solo `contacts.read` se consulta, y todo cambio devuelve `403`.
 - [x] **CA-21** Con 10 000 contactos, buscar y filtrar cumple RNF-1; importar 2 000 filas, también.
-- [ ] **CA-22** Con 360 px de ancho, la lista cumple RNF-2. Las pantallas cumplen WCAG 2.2 AA en ambos temas.
+- [x] **CA-22** Con 360 px de ancho, la lista cumple RNF-2. Las pantallas cumplen WCAG 2.2 AA en ambos temas.
 - [x] **CA-23** El manual explica los procesos del §17 y pasa las pruebas de coherencia.
 - [x] **CA-24** Un contacto sin área aparece en la lista y al filtrar por **Sin área**, y no al filtrar por otra.
 - [x] **CA-25** Dados "Acme" con 5 contactos y "ACME S.A.S." con 3, cuando se renombra "Acme" a "ACME SAS" y se confirma la unión, entonces queda
@@ -589,13 +589,14 @@ Categoría nueva: "Contactos de emergencia" (`contactos`).
 
 Suites del 2026-12-15: backend 1700/1700 y frontend 753/753; compilación, formato y `npm audit --audit-level=high` sin fallos.
 
-**Pendiente de verificar.** La spec sigue en `In Progress` hasta hacerlo:
+**Verificación final.** La persona solicitante confirmó el 2026-12-16 lo que las suites no cubren, y la spec pasó a `Implemented`. La
+hizo ella, fuera de las suites; aquí consta su confirmación, sin mediciones ni capturas:
 
-- **CA-22:** se revisaron a 360 px y a tamaño de escritorio, en claro y en oscuro, con datos inventados: sin desplazamiento horizontal de la
-  página y con los nombres de los botones correctos. Falta medir el contraste y recorrer las pantallas con el teclado y un lector de pantalla.
+- **CA-22:** contraste, recorrido con el teclado y lector de pantalla. Antes se habían revisado las pantallas a 360 px y a tamaño de
+  escritorio, en claro y en oscuro, con datos inventados: sin desplazamiento horizontal de la página y con los nombres de los botones correctos.
 - **Con una cuenta real,** en la aplicación: crear la política, gestionar, unir, importar y ver la auditoría.
 - **Con programas reales:** pegar el correo en Outlook (CA-4), abrir la aplicación de llamadas (CA-5), importar la plantilla rellenada en Excel
-  (CA-17), y rechazar un libro protegido de verdad y uno de más de 1 MB a través de nginx (CA-18). Las pruebas usan archivos generados.
+  (CA-17), y rechazar un libro protegido de verdad y uno de más de 1 MB a través de nginx (CA-18).
 
 ## 19. Propuestas y su estado
 
