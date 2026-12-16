@@ -1,0 +1,61 @@
+// What only the import has; the rest is in ../contacts-page.scss. Layout only.
+.steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 16px 0;
+}
+
+.file-name {
+  overflow-wrap: anywhere;
+}
+
+.list-card {
+  padding-bottom: 16px;
+}
+
+.summary {
+  margin: 0;
+  padding-inline-start: 20px;
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+}
+
+.result-title {
+  font: var(--mat-sys-title-medium);
+  margin: 8px 0;
+}
+
+.new-customers {
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+}
+
+.row-filter {
+  margin-top: 16px;
+  width: min(360px, 100%);
+}
+
+// The texts of a file can be long: each column keeps a readable width and the table scrolls inside its card.
+td {
+  min-width: 130px;
+  max-width: 280px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.reason {
+  min-width: 220px;
+}
+
+// The number of the row and its state are short, and are never split.
+.short {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-medium);
+}

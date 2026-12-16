@@ -7,6 +7,8 @@ export interface NavigationItem {
   readonly icon: string;
   readonly route: string;
   readonly permission?: string;
+  /** Active only in its own address: another entry is under it. */
+  readonly exact?: boolean;
 }
 
 export interface NavigationGroup {
@@ -38,6 +40,24 @@ export const NAVIGATION: readonly NavigationGroup[] = [
         icon: 'calendar_month',
         route: '/agenda',
         permission: 'agenda.read',
+      },
+    ],
+  },
+  {
+    title: 'Contactos',
+    items: [
+      {
+        label: 'Contactos de emergencia',
+        icon: 'contact_phone',
+        route: '/contacts',
+        permission: 'contacts.read',
+        exact: true,
+      },
+      {
+        label: 'Clientes',
+        icon: 'apartment',
+        route: '/contacts/customers',
+        permission: 'contacts.manage',
       },
     ],
   },

@@ -90,6 +90,9 @@ frontend/src/app/
 │   ├── agenda/              Agenda de infraestructura (SPEC-0006): page/ (lista del año y vistas Año, Mes y Semana, con el estado
 │   │                        en la dirección), calendar/ (FullCalendar bajo el tema Material, carga diferida), events/ y series/
 │   │                        (formularios), detail/, types/, components/ (resumen, filtros, estados), data/ (API, modelos, tiempo)
+│   ├── contacts/            Contactos de emergencia (SPEC-0013): list/ (listado, detalle, formulario), customers/ (clientes y
+│   │                        unión de repetidos), import/ (vista previa e importación de Excel), components/ (botones de copiar y
+│   │                        llamar, selector de cliente), data/ (API, modelos, formato de Outlook y portapapeles)
 │   └── manual/              Manual de uso público (SPEC-0004): índice con búsqueda y página por proceso
 ├── app.routes.ts            Rutas (lazy), guards
 └── app.config.ts            Providers: router, HttpClient + interceptores, inicializadores
@@ -146,6 +149,7 @@ backend/
 │   ├── Itmas3.Domain/          Modelo de negocio puro. Sin dependencias. (Entity<TId>, DomainException)
 │   │   ├── Authorization/      User, Policy, PolicyStatement, PermissionDefinition (SPEC-0001)
 │   │   ├── Inventory/          Device (registro + enrolamiento, SPEC-0002/0003), InventoryReport
+│   │   ├── Contacts/           Customer, Contact, ContactDetails, PhoneNumber y las claves que comparan nombres (SPEC-0013)
 │   │   └── Agenda/             EventType, AgendaEvent, EventSeries, AgendaTag, TagName, recurrencia y su generador, advertencias (SPEC-0006)
 │   ├── Itmas3.Application/     Casos de uso y puertos. Depende solo de Domain.
 │   │   ├── Abstractions/       ICurrentUser, IPermissionEvaluator (puertos)
@@ -158,6 +162,8 @@ backend/
 │   │                           ManageDevices/ (registro), Queries/ (listado, historial, informe), permisos
 │   │   ├── SqlAudit/           SubmitSnapshot (diferencias, riesgo, registro de cambios), Validation/, Maintenance/
 │   │   │                       (purga, recálculo del riesgo), Queries/, permisos, códigos del contrato
+│   │   ├── Contacts/           People/ y Customers/ (casos de uso y unión), Import/ (puerto IContactWorkbook, columnas y
+│   │   │                       clasificador de filas), Queries/, permisos `contacts.*`
 │   │   └── Agenda/             Casos de uso de eventos, series, etiquetas y tipos; Outlook/ (puerto IOutlookCalendarGateway,
 │   │                           publicación y sincronización en línea, escritor de invitaciones iCalendar, reglas de
 │   │                           destinatarios); ExportCalendar/ (.ics); consultas y permisos `agenda.*`
@@ -166,6 +172,8 @@ backend/
 │   │   ├── Authorization/      Repositorios, unidad de trabajo auditada, instantáneas en caché, consultas
 │   │   ├── Inventory/          Repositorios, consultas del inventario, unidad de trabajo con auditoría
 │   │   ├── SqlAudit/           Repositorios y almacén de elementos por lotes (COPY binario, ExecuteUpdate), consultas
+│   │   ├── Contacts/           Repositorios, unidad de trabajo auditada (traduce las restricciones de la base a mensajes), consultas
+│   │   │                       y OpenXmlContactWorkbook (única clase que usa Open XML: lectura secuencial con límites y plantilla)
 │   │   └── Agenda/             Repositorios, unidad de trabajo auditada (repite la operación si dos peticiones crean a la vez la
 │   │                           misma etiqueta nueva), consultas, Smtp/ (adaptador SMTP con MailKit: una conexión por petición,
 │   │                           ritmo de todo el proceso; ADR-0023) y Graph/ (adaptador de Microsoft Graph con MSAL; ADR-0016)
@@ -173,7 +181,8 @@ backend/
 │       ├── Controllers/        Controllers delgados (Authorization/: users, policies, permissions, audit-events;
 │       │                       Inventory/: devices, devices/{id}/reports, device-enrollments, inventory-reports;
 │       │                       SqlAudit/: sql-audit-snapshots, sql-instances, sql-accounts, sql-access-items;
-│       │                       Agenda/: agenda-events, agenda-series, agenda-event-types, agenda-tags, agenda-people)
+│       │                       Agenda/: agenda-events, agenda-series, agenda-event-types, agenda-tags, agenda-people;
+│       │                       Contacts/: contacts, customers, contact-areas, contact-imports)
 │       ├── SqlAudit/           Opciones, límite de frecuencia por equipo, mantenimiento (purga y recálculo del riesgo)
 │       ├── Agenda/             Opciones (validadas al arrancar) y registro del módulo; el puerto de Outlook se elige según
 │       │                       AGENDA_OUTLOOK_ENABLED y AGENDA_OUTLOOK_TRANSPORT; fecha de caducidad de la excepción SMTP
@@ -243,6 +252,10 @@ El orden importa y está en `Composition/RequestPipeline.cs`:
   concurrencia), `agenda_tags` y `agenda_event_tags`. Los nombres de tipos y de etiquetas son únicos
   sin distinguir mayúsculas (`lower(name)`); si dos peticiones crean a la vez la misma etiqueta nueva, la unidad de trabajo repite la
   segunda y la reutiliza. Sin purga: los eventos se conservan. Detalle en [specs/database/README.md](specs/database/README.md).
+- **Contactos de emergencia (SPEC-0013)**: `customers` y `contacts`. Los nombres son únicos por una clave sin mayúsculas, tildes ni espacios
+  (en los clientes, tampoco puntos ni comas) que calcula el dominio, así que la regla es la misma a mano y al importar; `revision` para la
+  concurrencia. Un cliente con contactos no se elimina (`ON DELETE RESTRICT`). El archivo importado no se guarda. Detalle en
+  [specs/database/README.md](specs/database/README.md).
 
 ### Modelo de autorización
 

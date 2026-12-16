@@ -1,0 +1,204 @@
+<div class="page-header">
+  <a mat-icon-button routerLink="/contacts" aria-label="Volver a los contactos">
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+  <h1 class="page-title">Importar contactos</h1>
+</div>
+<p class="supporting-text">
+  Importar solo agrega contactos y clientes nuevos: nunca modifica ni elimina los que ya existen.
+  Solo el cliente y el nombre del contacto son obligatorios. Antes de guardar verás qué pasará con
+  cada fila.
+</p>
+
+<div class="steps">
+  <button class="itmas-glass-button" mat-stroked-button type="button" (click)="downloadTemplate()">
+    <mat-icon>download</mat-icon>
+    Descargar plantilla
+  </button>
+  @if (result(); as import) {
+    <button
+      #choose
+      class="itmas-glass-button"
+      mat-stroked-button
+      type="button"
+      [disabled]="busy() !== null"
+      (click)="file.click()"
+    >
+      <mat-icon>upload_file</mat-icon>
+      {{ import.dryRun ? 'Elegir otro archivo' : 'Importar otro archivo' }}
+    </button>
+  } @else {
+    <button
+      #choose
+      class="itmas-cta"
+      mat-flat-button
+      type="button"
+      [disabled]="busy() !== null"
+      (click)="file.click()"
+    >
+      <mat-icon>upload_file</mat-icon>
+      Elegir archivo de Excel
+    </button>
+  }
+  <input #file type="file" accept=".xlsx" hidden (change)="choose(file)" />
+  @if (fileName()) {
+    <span class="supporting-text file-name">{{ fileName() }}</span>
+  }
+</div>
+
+<p class="cdk-visually-hidden" role="status">{{ status() }}</p>
+@if (busy(); as step) {
+  <mat-progress-bar
+    mode="indeterminate"
+    [attr.aria-label]="step === 'preview' ? 'Revisando el archivo' : 'Importando los contactos'"
+  />
+}
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (result(); as import) {
+  <div class="list-card itmas-glass-card">
+    <div>
+      <h2 #title class="result-title" tabindex="-1">
+        {{
+          import.dryRun
+            ? 'Vista previa: todavía no se ha guardado nada'
+            : importedText(import.counts.new)
+        }}
+      </h2>
+      @if (import.dryRun && import.newCustomers.length; as count) {
+        <p class="new-customers">
+          <span class="itmas-status itmas-tone-warning">Revisa</span>
+          {{ count === 1 ? 'Se creará' : 'Se crearán' }}
+          {{ counted(count, 'cliente', 'clientes') }}: {{ import.newCustomers.join(', ') }}.
+          Comprueba que no sean clientes que ya existen, mal escritos.
+        </p>
+      }
+      <ul class="summary">
+        @if (import.dryRun) {
+          <li>{{ counted(import.counts.new, 'nuevo', 'nuevos') }}</li>
+        }
+        <li>
+          {{ counted(import.counts.existing, 'ya existe', 'ya existen')
+          }}{{ differentCount() ? ', ' + differentCount() + ' con datos distintos' : '' }}
+          {{ import.counts.existing === 1 ? '(no se modifica)' : '(no se modifican)' }}
+        </li>
+        <li>
+          {{ counted(import.counts.repeated, 'repetido', 'repetidos') }} en el archivo
+          {{ import.counts.repeated === 1 ? '(se omite)' : '(se omiten)' }}
+        </li>
+        <li>
+          {{ import.counts.invalid }} con errores
+          {{ import.counts.invalid === 1 ? '(no se importa)' : '(no se importan)' }}
+        </li>
+        @if (!import.dryRun && import.newCustomers.length; as count) {
+          <li>
+            {{ count === 1 ? 'Se creó' : 'Se crearon' }}
+            {{ counted(count, 'cliente', 'clientes') }}:
+            {{ import.newCustomers.join(', ') }}
+          </li>
+        }
+        @if (withoutDataCount(); as count) {
+          <li>
+            {{ counted(count, 'contacto nuevo no tiene', 'contactos nuevos no tienen') }}
+            teléfono, correo ni WhatsApp
+          </li>
+        }
+        @if (import.ignoredColumns.length) {
+          <li>Columnas que no se reconocen y se ignoran: {{ import.ignoredColumns.join(', ') }}</li>
+        }
+      </ul>
+    </div>
+
+    <div class="steps">
+      @if (import.dryRun) {
+        <button
+          class="itmas-cta"
+          mat-flat-button
+          type="button"
+          [disabled]="busy() !== null || import.counts.new === 0"
+          (click)="confirm()"
+        >
+          Importar {{ counted(import.counts.new, 'contacto', 'contactos') }}
+        </button>
+        <button mat-button type="button" [disabled]="busy() !== null" (click)="cancel()">
+          Cancelar
+        </button>
+      } @else {
+        <a class="itmas-cta" mat-flat-button routerLink="/contacts">Ver los contactos</a>
+      }
+    </div>
+
+    <mat-form-field appearance="outline" class="row-filter" subscriptSizing="dynamic">
+      <mat-label>Ver</mat-label>
+      <mat-select [value]="filter()" (valueChange)="show($event)">
+        @for (option of filters; track option.id) {
+          <mat-option [value]="option.id">
+            {{ option.label }} ({{ filterCounts().get(option.id) }})
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <div class="table-container">
+      <table
+        class="itmas-table"
+        mat-table
+        [dataSource]="shownRows()"
+        aria-label="Filas del archivo"
+      >
+        <ng-container matColumnDef="row">
+          <th mat-header-cell *matHeaderCellDef>Fila</th>
+          <td mat-cell *matCellDef="let row" class="short">{{ row.row }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let row" class="short">
+            <span [class]="statusClass(row)">{{
+              !import.dryRun && row.status === 'new' ? 'Importado' : statusLabels[row.status]
+            }}</span>
+          </td>
+        </ng-container>
+
+        @for (column of fields; track column.field) {
+          <ng-container [matColumnDef]="column.field">
+            <th mat-header-cell *matHeaderCellDef>{{ column.label }}</th>
+            <td mat-cell *matCellDef="let row">
+              {{ row[column.field] ?? '—' }}
+              @if (row.differentFields.includes(column.field)) {
+                <span class="itmas-status itmas-tone-warning">distinto</span>
+              }
+            </td>
+          </ng-container>
+        }
+
+        <ng-container matColumnDef="reason">
+          <th mat-header-cell *matHeaderCellDef>Motivo</th>
+          <td mat-cell *matCellDef="let row" class="reason">{{ reasonOf(row) || '—' }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        <tr class="mat-mdc-no-data-row" *matNoDataRow>
+          <td class="empty" [attr.colspan]="columns.length">
+            {{
+              import.rows.length
+                ? 'Ninguna fila coincide con el filtro.'
+                : 'El archivo no tiene contactos.'
+            }}
+          </td>
+        </tr>
+      </table>
+    </div>
+    <mat-paginator
+      [length]="filteredRows().length"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[20, 50, 100]"
+      (page)="onPage($event)"
+      aria-label="Paginación de las filas"
+    />
+  </div>
+}

@@ -1,0 +1,15 @@
+// A datum followed by its buttons, which go together to the next line when they do not fit.
+:host {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.datum {
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  white-space: nowrap;
+}

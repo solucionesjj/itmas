@@ -26,6 +26,7 @@
               mat-list-item
               [routerLink]="item.route"
               routerLinkActive="itmas-nav-active"
+              [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
               ariaCurrentWhenActive="page"
               #link="routerLinkActive"
               [activated]="link.isActive"

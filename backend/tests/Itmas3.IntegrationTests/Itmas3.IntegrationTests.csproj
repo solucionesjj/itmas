@@ -13,6 +13,10 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The .xlsx of the contact import are generated, never stored (SPEC-0013). -->
+    <Compile Include="..\Itmas3.UnitTests\Infrastructure\Contacts\WorkbookBuilder.cs" Link="Api\Contacts\WorkbookBuilder.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

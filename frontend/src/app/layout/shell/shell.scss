@@ -29,6 +29,11 @@
   padding: 4px 12px 8px;
 }
 
+// A long name takes two lines: cut, it would not tell where it goes.
+[matListItemTitle] {
+  white-space: normal;
+}
+
 .main-column {
   display: flex;
   flex-direction: column;

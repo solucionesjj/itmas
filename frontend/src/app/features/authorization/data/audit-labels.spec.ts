@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { AUDIT_ACTION_LABELS } from './authorization.models';
 
 /**
@@ -35,5 +37,40 @@ describe('audit labels of the agenda (SPEC-0006 §12.2)', () => {
     );
 
     expect(labelled.sort()).toEqual([...AGENDA_ACTIONS].sort());
+  });
+});
+
+describe('audit labels of the emergency contacts (SPEC-0013 §12.3)', () => {
+  const CONTACT_ACTIONS = {
+    'contacts.contact.created': 'Contacto creado',
+    'contacts.contact.updated': 'Contacto modificado',
+    'contacts.contact.deleted': 'Contacto eliminado',
+    'contacts.customer.created': 'Cliente creado',
+    'contacts.customer.updated': 'Cliente modificado',
+    'contacts.customer.deleted': 'Cliente eliminado',
+    'contacts.customer.merged': 'Clientes unidos',
+    'contacts.import.completed': 'Contactos importados',
+  };
+
+  it('CA-19: has the Spanish label of every action, and of no other', () => {
+    expect(
+      Object.fromEntries(
+        Object.entries(AUDIT_ACTION_LABELS).filter(([action]) => action.startsWith('contacts.')),
+      ),
+    ).toEqual(CONTACT_ACTIONS);
+  });
+
+  it('offers the new types of resource in the filter of the audit screen', () => {
+    const page = readFileSync(
+      join(process.cwd(), 'src/app/features/authorization/audit/audit-page.html'),
+      'utf8',
+    );
+    for (const [type, label] of [
+      ['contact', 'Contacto'],
+      ['customer', 'Cliente'],
+      ['contact-import', 'Importación de contactos'],
+    ]) {
+      expect(page).toContain(`<mat-option value="${type}">${label}</mat-option>`);
+    }
   });
 });

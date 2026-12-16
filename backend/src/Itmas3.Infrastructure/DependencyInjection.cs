@@ -2,12 +2,16 @@ using Itmas3.Application.Agenda.Abstractions;
 using Itmas3.Application.Agenda.Queries;
 using Itmas3.Application.Authorization.Abstractions;
 using Itmas3.Application.Authorization.Queries;
+using Itmas3.Application.Contacts.Abstractions;
+using Itmas3.Application.Contacts.Import;
+using Itmas3.Application.Contacts.Queries;
 using Itmas3.Application.Inventory.Abstractions;
 using Itmas3.Application.Inventory.Queries;
 using Itmas3.Application.SqlAudit.Abstractions;
 using Itmas3.Application.SqlAudit.Queries;
 using Itmas3.Infrastructure.Agenda;
 using Itmas3.Infrastructure.Authorization;
+using Itmas3.Infrastructure.Contacts;
 using Itmas3.Infrastructure.HealthChecks;
 using Itmas3.Infrastructure.Inventory;
 using Itmas3.Infrastructure.Persistence;
@@ -76,6 +80,13 @@ public static class DependencyInjection
         services.AddScoped<IAgendaDirectory, AgendaDirectory>();
         services.AddScoped<IAgendaUnitOfWork, AgendaUnitOfWork>();
         services.AddScoped<IAgendaQueries, AgendaQueries>();
+
+        // Emergency contacts of the customers (SPEC-0013)
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IContactRepository, ContactRepository>();
+        services.AddScoped<IContactsUnitOfWork, ContactsUnitOfWork>();
+        services.AddScoped<IContactQueries, ContactQueries>();
+        services.AddSingleton<IContactWorkbook, OpenXmlContactWorkbook>();
 
         return services;
     }

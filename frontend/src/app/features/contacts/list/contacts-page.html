@@ -1,0 +1,256 @@
+<div class="page-header">
+  <h1 class="page-title">Contactos de emergencia</h1>
+  @if (canManage()) {
+    <a class="itmas-glass-button" mat-stroked-button routerLink="/contacts/import">
+      <mat-icon>upload_file</mat-icon>
+      Importar Excel
+    </a>
+    <button class="itmas-cta" mat-flat-button type="button" (click)="create()">
+      <mat-icon>add</mat-icon>
+      Nuevo contacto
+    </button>
+  }
+</div>
+<p class="supporting-text">
+  A quién llamar o escribir en cada cliente. Abre un contacto para ver todos sus datos.
+</p>
+
+<!-- Filters, table and paginator on a glass card (SPEC-0010 §8, RF-5). -->
+<div class="list-card itmas-glass-card">
+  <div class="filters" role="search" aria-label="Filtros de contactos">
+    <mat-form-field appearance="outline">
+      <mat-label>Buscar por nombre, cargo, correo, teléfono…</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input
+        #searchBox
+        matInput
+        type="search"
+        autocomplete="off"
+        [attr.maxlength]="maxSearch"
+        (input)="typed.next($any($event.target).value)"
+      />
+    </mat-form-field>
+    <app-customer-field [customer]="customer()" (customerChange)="onCustomer($event)" />
+    <mat-form-field appearance="outline">
+      <mat-label>Área</mat-label>
+      <mat-select [value]="area()" (valueChange)="onArea($event)">
+        <mat-option value="">Todas</mat-option>
+        @for (item of areas().items; track item.name) {
+          <mat-option [value]="item.name">{{ item.name }}</mat-option>
+        }
+        @if (areas().withoutArea > 0) {
+          <mat-option [value]="withoutArea">Sin área</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (narrow()) {
+      <!-- Without the headers of the table, which are the ones that order it. -->
+      <mat-form-field appearance="outline">
+        <mat-label>Ordenar por</mat-label>
+        <mat-select
+          [value]="sort().active"
+          (valueChange)="onSort({ active: $event, direction: 'asc' })"
+        >
+          <mat-option value="customer">Cliente</mat-option>
+          <mat-option value="name">Contacto</mat-option>
+          <mat-option value="area">Área</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+  @if (filtered()) {
+    <button
+      mat-stroked-button
+      type="button"
+      class="clear itmas-glass-button"
+      (click)="clearFilters()"
+    >
+      <mat-icon>filter_alt_off</mat-icon>
+      Limpiar filtros
+    </button>
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando contactos" />
+  }
+
+  @if (failed()) {
+    <div class="error-state" role="alert">
+      <span class="supporting-text">No se pudieron cargar los contactos.</span>
+      <button class="itmas-glass-button" mat-stroked-button (click)="retry()">
+        <mat-icon>refresh</mat-icon>
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <div class="table-container">
+      <table
+        class="itmas-table"
+        mat-table
+        matSort
+        [matSortActive]="sort().active"
+        [matSortDirection]="sort().descending ? 'desc' : 'asc'"
+        [dataSource]="result()?.items ?? []"
+        (matSortChange)="onSort($event)"
+        aria-label="Contactos de emergencia"
+      >
+        <ng-container matColumnDef="customer">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Cliente</th>
+          <td mat-cell *matCellDef="let contact">{{ contact.customerName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Contacto</th>
+          <td mat-cell *matCellDef="let contact" class="name-column">
+            <ng-container *ngTemplateOutlet="name; context: { $implicit: contact }" />
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="position">
+          <th mat-header-cell *matHeaderCellDef>Cargo</th>
+          <td mat-cell *matCellDef="let contact">{{ contact.position ?? '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="area">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Área</th>
+          <td mat-cell *matCellDef="let contact">{{ contact.area ?? '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="phone">
+          <th mat-header-cell *matHeaderCellDef>Teléfono</th>
+          <td mat-cell *matCellDef="let contact" class="phone-column">
+            <ng-container *ngTemplateOutlet="phone; context: { $implicit: contact }" />
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef>Correo</th>
+          <td mat-cell *matCellDef="let contact" class="email-column">
+            <ng-container *ngTemplateOutlet="email; context: { $implicit: contact }" />
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>
+            <span class="cdk-visually-hidden">Acciones</span>
+          </th>
+          <td mat-cell *matCellDef="let contact" class="actions-cell">
+            <ng-container *ngTemplateOutlet="actions; context: { $implicit: contact }" />
+          </td>
+        </ng-container>
+
+        <!-- Narrow screens (RNF-2). -->
+        <ng-container matColumnDef="contact">
+          <th mat-header-cell *matHeaderCellDef>Contacto</th>
+          <td mat-cell *matCellDef="let contact" class="compact">
+            <div class="compact-header">
+              <div>
+                <ng-container *ngTemplateOutlet="name; context: { $implicit: contact }" />
+                <span class="secondary">{{ contact.customerName }}</span>
+                @if (contact.area) {
+                  <span class="secondary">{{ contact.area }}</span>
+                }
+              </div>
+              @if (canManage()) {
+                <ng-container *ngTemplateOutlet="actions; context: { $implicit: contact }" />
+              }
+            </div>
+            <div class="compact-data">
+              @if (phoneOf(contact)) {
+                <ng-container *ngTemplateOutlet="phone; context: { $implicit: contact }" />
+              }
+              @if (contact.email) {
+                <ng-container *ngTemplateOutlet="email; context: { $implicit: contact }" />
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: columns()"
+          class="clickable"
+          (click)="onRow(row)"
+        ></tr>
+        <tr class="mat-mdc-no-data-row" *matNoDataRow>
+          <td class="empty" [attr.colspan]="columns().length">
+            @if (loading()) {
+              Cargando…
+            } @else if (filtered()) {
+              Ningún contacto coincide con los filtros.
+            } @else if (canManage()) {
+              Aún no hay contactos. Crea el primero o impórtalos desde Excel.
+            } @else {
+              Aún no hay contactos.
+            }
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <mat-paginator
+      [length]="result()?.total ?? 0"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[10, 20, 50, 100]"
+      (page)="onPage($event)"
+      aria-label="Paginación de contactos"
+    />
+  }
+</div>
+
+<!-- The row opens the detail: its own buttons and links must not. -->
+<ng-template #name let-contact>
+  <button
+    mat-button
+    type="button"
+    class="name-button"
+    (click)="$event.stopPropagation(); open(contact)"
+  >
+    {{ contact.name }}
+  </button>
+</ng-template>
+<ng-template #phone let-contact>
+  @if (phoneOf(contact); as number) {
+    <app-phone-actions
+      [phone]="number"
+      [person]="contact.name"
+      (click)="$event.stopPropagation()"
+    />
+  } @else {
+    —
+  }
+</ng-template>
+<ng-template #email let-contact>
+  @if (contact.email) {
+    <app-email-action
+      [email]="contact.email"
+      [person]="contact.name"
+      (click)="$event.stopPropagation()"
+    />
+  } @else {
+    —
+  }
+</ng-template>
+<ng-template #actions let-contact>
+  <button
+    mat-icon-button
+    type="button"
+    [matMenuTriggerFor]="menu"
+    [attr.aria-label]="'Más acciones de ' + contact.name"
+    (click)="$event.stopPropagation()"
+  >
+    <mat-icon>more_vert</mat-icon>
+  </button>
+  <mat-menu #menu="matMenu">
+    <button mat-menu-item (click)="edit(contact)">
+      <mat-icon>edit</mat-icon>
+      <span>Editar</span>
+    </button>
+    <button mat-menu-item (click)="delete(contact)">
+      <mat-icon>delete</mat-icon>
+      <span>Eliminar</span>
+    </button>
+  </mat-menu>
+</ng-template>

@@ -77,6 +77,19 @@ hallazgos**; la ayuda del formulario y del manual lo dicen, y no se puede impedi
 | Auditoría | Un evento de `app.audit_events` por operación (`agenda.*`), incluidos los resultados de Outlook, sin secretos ni respuestas de Graph. Editar una serie guarda el antes de cada ocurrencia cambiada. |
 | Riesgos aceptados | Además de los de **Abuso** (SPEC-0006 §19.8): con `smtp`, R-11 a R-15 (abajo, SPEC-0008 §14.4); con `graph`, el secreto y el acotamiento a un buzón, que depende del tenant y no está verificado; la cadena de suministro de FullCalendar (ADR-0017); lo enviado a Microsoft 365 queda fuera del control de `agenda.read` y cancelar no lo borra; secretos o enlaces con *tokens* escritos por error en el texto o la evidencia, que quedan también en la auditoría; y el abuso de personas con permisos dentro de los dominios permitidos. |
 
+### Contactos de emergencia (SPEC-0013)
+
+Guarda nombres, correos y teléfonos de **personas ajenas a la organización**.
+
+| Aspecto | Medida |
+|---|---|
+| Acceso | `contacts.read` para consultar; `contacts.manage`, que exige también el de lectura, para crear, modificar, eliminar, unir e importar. Páginas de hasta 100 y sin exportación |
+| **`audit.read` también los deja ver** | Los eventos `contacts.*` guardan los datos anteriores y posteriores de cada contacto. La auditoría es común a todos los módulos y no filtra por recurso: quien tiene `audit.read` los ve aunque no tenga `contacts.read`. Es un permiso de administración: concédelo a pocas personas |
+| Lectura de archivos | Solo `.xlsx` y 1 MB, sin cambiar los límites de nginx ni de Kestrel. `DocumentFormat.OpenXml` lo lee de forma secuencial y se detiene al pasar de 2 000 filas, de 200 partes, de 20 millones de caracteres por parte, de 5 millones de caracteres conservados, de 32 767 por celda (los que admite Excel), de 16 384 celdas por fila o de 64 niveles de elementos anidados. La lista de partes y sus relaciones, que la biblioteca carga enteras, no pueden pasar de 1 MB en total, y no se aceptan partes divididas en trozos (`.piece`). La lectura se interrumpe si se cancela la solicitud. Sin DTD ni entidades externas. Las macros, las fórmulas y los vínculos nunca se ejecutan, calculan ni siguen. El archivo no se guarda |
+| Salida | La SPA muestra los datos como texto (sin `innerHTML`, con una prueba). El enlace `tel:` solo lleva `+` y dígitos. El nombre que se copia para Outlook va entrecomillado y escapado, para que no pueda añadir destinatarios |
+| Logs | La API no registra lo que se busca ni los datos. Los filtros no van en la dirección de la página, pero sí en la de la petición a la API, que nginx registra |
+| Riesgos aceptados (2026-12-15) | **Eliminar un contacto no borra sus datos de la auditoría**, que es de solo inserción y no tiene retención definida (§8): una solicitud de supresión exigiría una operación aparte (P-6). Una importación no se deshace de una vez: la vista previa muestra todos los datos antes de guardar (P-7). Unir clientes no se puede deshacer: los eventos guardan el cliente anterior de cada contacto |
+
 ## 2. Autorización
 
 Modelo basado en políticas, inspirado en AWS IAM: **Usuario → Políticas → Permisos → Recurso/Acción**, sin roles
@@ -241,6 +254,8 @@ No existen scripts inline (`script-src 'self'`); por eso el *inline critical CSS
       permitidos. Anotar el vencimiento de la credencial en la agenda. Comprobar en Entra ID (Aplicaciones empresariales → Permisos) que **no**
       hay ninguna concesión de `Calendars.ReadWrite` para la aplicación, y limitar sus propietarios y quién puede añadirle credenciales: quien
       pueda hacerlo hereda el acceso al buzón de la agenda.
+- [ ] **Contactos de emergencia (SPEC-0013).** Revisar periódicamente quién tiene `contacts.read` y `contacts.manage`, y también `audit.read`: deja ver los datos de los
+      contactos en los eventos, incluidos los eliminados.
 - [ ] Revisar periódicamente quién tiene `devices.update` (puede regenerar códigos) y `devices.reports.read` (datos personales).
 - [ ] Publicar solo paquetes del agente generados por `scripts/build-agent.sh` y su `SHA256SUMS`: el *workflow* `Release` los construye y `deploy.sh` los verifica y no sobrescribe una versión publicada. Los binarios no están
       firmados (SPEC-0002 P-11, riesgo aceptado): la integridad depende de HTTPS y de que los usuarios verifiquen la suma.

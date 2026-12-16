@@ -1,5 +1,6 @@
 using Itmas3.Domain.Agenda;
 using Itmas3.Domain.Authorization;
+using Itmas3.Domain.Contacts;
 using Itmas3.Domain.Inventory;
 using Itmas3.Domain.SqlAudit;
 using Itmas3.Infrastructure.Persistence.Records;
@@ -60,6 +61,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<AgendaEvent> AgendaEvents => Set<AgendaEvent>();
 
     public DbSet<AgendaTag> AgendaTags => Set<AgendaTag>();
+
+    // Emergency contacts of the customers (SPEC-0013)
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<Contact> Contacts => Set<Contact>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

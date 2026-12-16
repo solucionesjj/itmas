@@ -23,6 +23,11 @@ puede modificar ni borrar.
   cambiar sus etiquetas, crear y modificar series y tipos de actividad, y el resultado de las publicaciones en Outlook
   (tipos de recurso *Actividad de la agenda*, *Serie de la agenda* y *Tipo de actividad*). Cada evento guarda los campos
   de la actividad antes y después del cambio, y nunca guarda secretos ni las respuestas de Outlook.
+- Contactos de emergencia: crear, modificar y eliminar contactos y clientes, unir clientes e importar desde Excel (tipos de recurso *Contacto*,
+  *Cliente* e *Importación de contactos*). Cada evento guarda los datos del contacto antes y después del cambio.
 - También los intentos rechazados por una regla o una salvaguarda, con su motivo.
+
+**Los eventos de contactos contienen datos personales** (nombres, correos y teléfonos). Los ve quien tiene `audit.read`, aunque no tenga
+`contacts.read`, y se conservan después de eliminar el contacto.
 
 La auditoría nunca guarda códigos ni credenciales de los equipos.

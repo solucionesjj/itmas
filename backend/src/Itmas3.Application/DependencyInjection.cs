@@ -16,6 +16,10 @@ using Itmas3.Application.Authorization.Users.ProvisionUser;
 using Itmas3.Application.Authorization.Users.RevokePolicy;
 using Itmas3.Application.Authorization.Users.SetRootStatus;
 using Itmas3.Application.Authorization.Users.SetUserStatus;
+using Itmas3.Application.Contacts;
+using Itmas3.Application.Contacts.Customers;
+using Itmas3.Application.Contacts.Import;
+using Itmas3.Application.Contacts.People;
 using Itmas3.Application.Identity.GetCurrentUserProfile;
 using Itmas3.Application.Inventory.AuthenticateDevice;
 using Itmas3.Application.Inventory;
@@ -95,6 +99,17 @@ public static class DependencyInjection
         services.AddScoped<UpdateSeriesHandler>();
         services.AddScoped<SyncWithOutlookHandler>();
         services.AddScoped<ExportCalendarHandler>();
+
+        // Emergency contacts of the customers (SPEC-0013). The ports are registered by Infrastructure.
+        services.AddSingleton<IPermissionDefinitionProvider, ContactPermissionDefinitions>();
+        services.AddScoped<CreateCustomerHandler>();
+        services.AddScoped<RenameCustomerHandler>();
+        services.AddScoped<MergeCustomersHandler>();
+        services.AddScoped<DeleteCustomerHandler>();
+        services.AddScoped<CreateContactHandler>();
+        services.AddScoped<UpdateContactHandler>();
+        services.AddScoped<DeleteContactHandler>();
+        services.AddScoped<ImportContactsHandler>();
 
         return services;
     }

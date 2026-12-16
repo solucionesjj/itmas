@@ -13,6 +13,10 @@ para crearlas, modificarlas y eliminarlas.
 3. Marca los permisos que debe conceder. Están agrupados por categoría (Autorización, Inventario…).
 4. Pulsa **Crear política**.
 
+**Ejemplo: la política "Contactos de emergencia".** Marca *Consultar los contactos de emergencia* (`contacts.read`) y *Gestionar los contactos
+de emergencia* (`contacts.manage`), y asígnala a cada persona que use los contactos. El segundo no sirve sin el primero. Si alguien solo debe
+consultarlos y llamar, crea otra política que tenga únicamente `contacts.read`.
+
 ## Editar, activar o desactivar
 
 1. Abre la política desde la lista y pulsa **Editar**.

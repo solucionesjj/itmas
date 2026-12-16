@@ -18,6 +18,7 @@ describe('Shell navigation', () => {
         provideRouter([
           { path: 'home', component: Blank },
           { path: 'manual', component: Blank },
+          { path: 'contacts/customers', component: Blank },
         ]),
         {
           provide: AuthService,
@@ -82,6 +83,19 @@ describe('Shell navigation', () => {
         .filter((item) => item !== active[0])
         .some((item) => item.classList.contains('itmas-nav-active')),
     ).toBe(false);
+  });
+
+  it('marks only the customers, and not the contacts too, in the customers screen (SPEC-0013)', async () => {
+    permissions.set(['contacts.read', 'contacts.manage']);
+    const fixture = TestBed.createComponent(Shell);
+    await TestBed.inject(Router).navigateByUrl('/contacts/customers');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const active = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      'mat-nav-list a[aria-current="page"]',
+    );
+    expect([...active].map((item) => item.textContent?.trim())).toEqual(['apartmentClientes']);
   });
 
   it('shows the logo in the navigation island', async () => {

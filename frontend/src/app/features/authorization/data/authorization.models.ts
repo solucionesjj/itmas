@@ -173,6 +173,15 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   'agenda.event-type.updated': 'Tipo de actividad modificado',
   'agenda.event.outlook-published': 'Actividad publicada en Outlook',
   'agenda.event.outlook-failed': 'Falló la publicación en Outlook',
+  // Emergency contacts (SPEC-0013 §12.3)
+  'contacts.contact.created': 'Contacto creado',
+  'contacts.contact.updated': 'Contacto modificado',
+  'contacts.contact.deleted': 'Contacto eliminado',
+  'contacts.customer.created': 'Cliente creado',
+  'contacts.customer.updated': 'Cliente modificado',
+  'contacts.customer.deleted': 'Cliente eliminado',
+  'contacts.customer.merged': 'Clientes unidos',
+  'contacts.import.completed': 'Contactos importados',
 };
 
 export const AUDIT_RESULT_LABELS: Readonly<Record<AuditEvent['result'], string>> = {

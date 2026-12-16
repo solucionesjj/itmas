@@ -1,0 +1,128 @@
+// Shared layout of the contacts pages. Layout only: colours and typography come from Material 3 tokens.
+:host {
+  display: block;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.page-title {
+  font: var(--mat-sys-headline-small);
+  margin: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.supporting-text {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.filters > * {
+  min-width: min(220px, 100%);
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+
+.clear {
+  margin-bottom: 16px;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+tr.clickable {
+  cursor: pointer;
+}
+
+// The button of the name lines up with the text of the other cells.
+.name-button {
+  margin-inline-start: -12px;
+  height: auto;
+  min-height: 40px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.name-cell {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+// Enough for a name, a phone and an email with their buttons. The other columns share what is left.
+.name-column {
+  min-width: 120px;
+}
+
+.phone-column {
+  min-width: 150px;
+}
+
+.email-column {
+  min-width: 170px;
+}
+
+.secondary {
+  display: block;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.actions-cell {
+  white-space: nowrap;
+  text-align: end;
+}
+
+// A contact in a narrow screen (RNF-2): everything in one cell that never scrolls sideways.
+.compact {
+  padding-block: 8px;
+}
+
+.compact-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.compact-data {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+
+.empty {
+  padding: 24px 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 16px 0;
+}
+
+// The glass card of the lists (SPEC-0010 §8, RF-5): its look comes from `.itmas-glass-card`.
+.list-card {
+  margin-top: 16px;
+  padding: 8px 16px 0;
+}

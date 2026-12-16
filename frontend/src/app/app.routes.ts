@@ -48,6 +48,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/agenda/agenda.routes'),
       },
       {
+        path: 'contacts',
+        loadChildren: () => import('./features/contacts/contacts.routes'),
+      },
+      {
         path: 'admin',
         loadChildren: () => import('./features/authorization/authorization.routes'),
       },

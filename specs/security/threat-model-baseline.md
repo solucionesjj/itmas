@@ -4,7 +4,7 @@
 agente de inventario ↔ nginx ↔ API, y agente ↔ ipinfo.io (SPEC-0002); registro y consulta del inventario (SPEC-0003); manual de uso público (SPEC-0004); agente ↔ motores SQL configurados y
 auditoría de accesos SQL (SPEC-0005); agenda anual de infraestructura, API ↔ SMTP de Microsoft 365 (`smtp.office365.com:587`,
 SPEC-0008, ADR-0023) o, como camino de vuelta, API ↔ Microsoft Graph (`graph.microsoft.com` y `login.microsoftonline.com`, ADR-0016), y
-exportación `.ics` (SPEC-0006).
+exportación `.ics` (SPEC-0006); contactos de emergencia de los clientes e importación de Excel (SPEC-0013).
 
 ## Activos
 
@@ -26,6 +26,7 @@ exportación `.ics` (SPEC-0006).
 | Quién puede tener cada reunión (`outlook_sent_recipients`) | `app.agenda_events` | Solo con SMTP; se vacía al confirmar la cancelación o al completar; nunca en la API, el `.ics` ni la auditoría (SPEC-0008 §13) |
 | Credencial de la aplicación de Graph (`AGENDA_OUTLOOK_CLIENT_SECRET`) | Variable de entorno de `api` (solo con `graph`) | Fuera del repositorio, los logs y la línea de comandos; permiso acotado a un buzón con RBAC for Applications; certificado recomendado o secreto de caducidad corta (ADR-0016) |
 | Calendario de actividades de seguridad e infraestructura (fechas de pruebas, rotaciones, congelamientos) y su espejo en el buzón compartido | `app.agenda_*`; calendario del buzón de la agenda | Acceso con `agenda.read`; el equipo solo lee el calendario de Outlook; sin valores de claves ni hallazgos (solo *cuándo* y *quién*) |
+| Nombres, correos y teléfonos de personas de los clientes | `app.contacts`, `app.customers`, `app.audit_events` | `contacts.read`, y `audit.read` para los que están en los eventos; nunca en los logs de la API; el archivo importado no se guarda (SPEC-0013 §14.1) |
 
 ## STRIDE
 
@@ -79,6 +80,12 @@ exportación `.ics` (SPEC-0006).
 | **T** | Inyección de propiedades en el `.ics` (saltos de línea) | Escape y plegado RFC 5545, con pruebas (CA-19); sin personas en el archivo. |
 | **T** | SSRF desde los adaptadores de Outlook | SMTP: solo `smtp.office365.com:587`, sin variable para el host. Graph: solo `login.microsoftonline.com` y `graph.microsoft.com`, rutas fijas, sin redirecciones; ninguna URL procede de la entrada. |
 | **T** | Cadena de suministro de FullCalendar (dependencia nueva del frontend) | Versión exacta y `package-lock.json`, solo complementos estándar, empaquetado con el build sin CDN, `script-src 'self'`, `npm audit` al añadirla y en cada actualización (ADR-0017). Riesgo residual: 7 de los 8 paquetes nuevos tienen un único mantenedor y no publican atestaciones; una prueba estática prohíbe que la feature le dé HTML a dibujar. |
+| **I** | Alguien sin permiso consulta o extrae los contactos de los clientes | `contacts.read` en cada consulta, páginas de hasta 100, límite de solicitudes por usuario y sin exportación (SPEC-0013). |
+| **D** | Excel hostil: bomba de compresión, millones de celdas, XML anidado | 1 MB de entrada; límites de partes, de caracteres descomprimidos, de texto conservado y por celda, de celdas por fila, de anidamiento y del índice del paquete; lectura secuencial que se detiene al pasar de 2 000 filas; `CancellationToken` en cada celda. Pruebas con archivos hostiles de menos de 1 MB. |
+| **T** | Macros, fórmulas, vínculos externos, DTD o entidades en el Excel | Solo `.xlsx`; nada se ejecuta, calcula ni sigue; el lector prohíbe DTD y entidades externas, con una prueba. El archivo no se guarda. |
+| **T** | Datos de un contacto que inyectan marcado, otro esquema en el enlace de llamada o destinatarios en Outlook | Texto sin `innerHTML`, con una prueba; `tel:` solo con `+` y dígitos; nombre entrecomillado y escapado, sin caracteres de control. |
+| **T** | Unir por error dos clientes distintos | Confirmación con los dos nombres y el número de contactos, `If-Match` y un evento por contacto con el cliente anterior, que permite reconstruirlo a mano. |
+| **T** | Cadena de suministro de `DocumentFormat.OpenXml` (dependencia nueva de la API) | Versión exacta, de Microsoft, bajo NuGet Audit, y usada en una sola clase de `Infrastructure`. |
 
 ## Riesgos residuales aceptados (fundación)
 
@@ -108,3 +115,5 @@ exportación `.ics` (SPEC-0006).
 | Cadena de suministro de FullCalendar (7 de 8 paquetes con un solo mantenedor, sin atestaciones) | Decisión de ADR-0017. **Aceptado** (§19.8) | Versiones exactas, `package-lock.json` con `integrity`, sin CDN, `script-src 'self'`, `npm audit` en cada actualización |
 | Lo enviado a Microsoft 365 (invitaciones, calendario compartido) queda fuera del control de `agenda.read`; cancelar no lo borra | Inherente a publicar en Outlook. **Aceptado** (§19.8) | Calendario de solo lectura para el equipo; dominios permitidos; títulos neutros |
 | Enlaces de evidencia con *tokens* en la consulta (SAS, «cualquiera con el enlace») | RN-10 valida esquema y credenciales en la autoridad, no la consulta. **Aceptado** (§19.8) | Ayuda en el manual; quedan también en la auditoría, que no se purga |
+| Los datos de un contacto eliminado siguen en la auditoría y los ve quien tiene `audit.read`, aunque no tenga `contacts.read` | La auditoría es *append-only*, común a todos los módulos y sin retención definida. **Aceptado por el solicitante** (SPEC-0013 §19, P-6) | Revisar quién tiene `audit.read`; retención pendiente (SECURITY.md §8); una solicitud de supresión exige una operación aparte |
+| Lo que se busca en los contactos, que puede ser un nombre, queda en los logs de acceso de nginx | Los filtros viajan en la consulta, como en los demás módulos (SPEC-0013 §14.2) | Los logs solo los lee quien administra el servidor |

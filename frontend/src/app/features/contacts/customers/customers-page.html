@@ -1,0 +1,113 @@
+<div class="page-header">
+  <a mat-icon-button routerLink="/contacts" aria-label="Volver a los contactos">
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+  <h1 class="page-title">Clientes</h1>
+  <button class="itmas-cta" mat-flat-button type="button" (click)="create()">
+    <mat-icon>add</mat-icon>
+    Nuevo cliente
+  </button>
+</div>
+<p class="supporting-text">
+  Los clientes de los contactos de emergencia. Si un cliente está repetido, renómbralo con el nombre
+  del otro para unirlos.
+</p>
+
+<!-- Filter, table and paginator on a glass card (SPEC-0010 §8, RF-5). -->
+<div class="list-card itmas-glass-card">
+  <div class="filters" role="search" aria-label="Buscar clientes">
+    <mat-form-field appearance="outline">
+      <mat-label>Buscar por nombre</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input
+        matInput
+        type="search"
+        autocomplete="off"
+        [attr.maxlength]="maxSearch"
+        (input)="typed.next($any($event.target).value)"
+      />
+    </mat-form-field>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando clientes" />
+  }
+
+  @if (failed()) {
+    <div class="error-state" role="alert">
+      <span class="supporting-text">No se pudieron cargar los clientes.</span>
+      <button class="itmas-glass-button" mat-stroked-button type="button" (click)="retry()">
+        <mat-icon>refresh</mat-icon>
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <div class="table-container">
+      <table
+        class="itmas-table"
+        mat-table
+        [dataSource]="result()?.items ?? []"
+        aria-label="Clientes"
+      >
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Cliente</th>
+          <td mat-cell *matCellDef="let customer" class="name-cell">{{ customer.name }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="contactCount">
+          <th mat-header-cell *matHeaderCellDef>Contactos</th>
+          <td mat-cell *matCellDef="let customer">{{ customer.contactCount }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>
+            <span class="cdk-visually-hidden">Acciones</span>
+          </th>
+          <td mat-cell *matCellDef="let customer" class="actions-cell">
+            <button
+              mat-icon-button
+              type="button"
+              [matMenuTriggerFor]="menu"
+              [attr.aria-label]="'Más acciones de ' + customer.name"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              <button mat-menu-item (click)="rename(customer)">
+                <mat-icon>edit</mat-icon>
+                <span>Renombrar o unir</span>
+              </button>
+              <button mat-menu-item (click)="delete(customer)">
+                <mat-icon>delete</mat-icon>
+                <span>Eliminar</span>
+              </button>
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        <tr class="mat-mdc-no-data-row" *matNoDataRow>
+          <td class="empty" [attr.colspan]="columns.length">
+            @if (loading()) {
+              Cargando…
+            } @else if (search()) {
+              Ningún cliente coincide con la búsqueda.
+            } @else {
+              Aún no hay clientes. Se crean aquí, al crear un contacto o al importar desde Excel.
+            }
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <mat-paginator
+      [length]="result()?.total ?? 0"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[10, 20, 50, 100]"
+      (page)="onPage($event)"
+      aria-label="Paginación de clientes"
+    />
+  }
+</div>

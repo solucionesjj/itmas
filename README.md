@@ -46,6 +46,9 @@ solo la arquitectura, la seguridad, la infraestructura y las reglas sobre las qu
   estado, etiquetas y evidencia de ejecución; lista del año y calendarios de año, mes y semana (ADR-0017); exportación
   `.ics`; y, opcional, invitaciones de Outlook por correo SMTP de Microsoft 365
   ([SPEC-0008](specs/features/SPEC-0008-outlook-activation.md), ADR-0023), con Microsoft Graph (ADR-0016) como camino de vuelta.
+- **Contactos de emergencia** ([SPEC-0013](specs/features/SPEC-0013-customer-emergency-contacts.md)): personas de contacto de
+  cada cliente, con búsqueda, filtros por cliente y área, botones para copiar y llamar, unión de clientes repetidos e
+  importación desde Excel con vista previa, que solo agrega y nunca modifica lo que ya existe.
 
 Detalle completo en [ARCHITECTURE.md](ARCHITECTURE.md) y [SECURITY.md](SECURITY.md).
 
@@ -60,6 +63,7 @@ Detalle completo en [ARCHITECTURE.md](ARCHITECTURE.md) y [SECURITY.md](SECURITY.
 | Backend | ASP.NET Core / .NET (LTS), C# | 10.0 |
 | Autenticación | Microsoft Entra ID vía Microsoft.Identity.Web | 4.16 |
 | Persistencia | PostgreSQL, EF Core + Npgsql | 18 / 10.0 |
+| Lectura de Excel (contactos) | DocumentFormat.OpenXml | 3.5 |
 | Pruebas backend | xUnit v3, WebApplicationFactory, Testcontainers | 4.0 / 10.0 / 4.15 |
 | Contenedores | Docker, Docker Compose | 29 / v5 |
 | Agente de dispositivo | .NET Worker Service *self-contained* (Windows Service / systemd / launchd) | 10.0 |
