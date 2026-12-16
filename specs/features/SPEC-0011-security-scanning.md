@@ -339,14 +339,17 @@ banners: Informativa). Los no catalogados: Media.
 
 | Evento | Severidad | Cuándo |
 |---|---|---|
-| Certificado no válido o vencido | Crítica | En cada ejecución en que se detecte. |
-| Certificado por vencer | Alta | Cuando quedan 30 días o menos (una alerta por umbral cruzado: 30, 15 y 7 días; propuesta). |
-| Hallazgo nuevo Crítico o Alto | La del hallazgo | Al aparecer como `Nuevo`. |
-| Ejecución `Fallida` u `Omitida` | Media | Para saber que un objetivo no se está escaneando. |
-| Escáner sin contacto | Alta | Más de 1 hora sin contacto con objetivos activos. |
+| Certificado no válido o vencido | Crítica | Al detectarse. Si persiste, **vuelve a avisar** como mucho una vez cada 7 días (SPEC-0012 RF-2a). |
+| Certificado por vencer | Alta | Cuando quedan 30 días o menos (una alerta por umbral cruzado: 30, 15 y 7 días; propuesta). Avisa una vez por umbral. |
+| Hallazgo nuevo Crítico o Alto | La del hallazgo | Al aparecer como `Nuevo`. Si es **Crítico** y persiste, vuelve a avisar como mucho una vez cada 7 días; si es Alto, avisa una vez. |
+| Ejecución `Fallida` u `Omitida` | Media | Para saber que un objetivo no se está escaneando. Avisa una vez. |
+| Escáner sin contacto | Alta | Más de 1 hora sin contacto con objetivos activos. Avisa una vez. |
 
-Cada alerta lleva el objetivo, el texto del hallazgo y un enlace al informe. Cómo se agrupan, se leen y se cierran lo decide
-SPEC-0012.
+Decisión del solicitante (2026-12-16): solo lo crítico vuelve a avisar, como mucho una vez por semana; lo demás avisa una sola
+vez mientras la condición dure. Cada alerta lleva el objetivo, el texto del hallazgo y un enlace al informe. La clave de
+deduplicación identifica la condición (objetivo y certificado, objetivo y umbral, objetivo y hallazgo, objetivo, escáner) y el
+módulo **resuelve** la alerta cuando la condición desaparece: certificado válido, hallazgo `Resuelto`, ejecución `Completada`
+o `Parcial`, escáner de nuevo en contacto. Cómo se leen lo decide SPEC-0012.
 
 ## 9. Criterios de aceptación
 
